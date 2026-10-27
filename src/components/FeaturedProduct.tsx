@@ -16,7 +16,7 @@ const featuredProductInfo = {
   type: 'Tuning Fork Level Switch for Liquids',
   description:
     'A compact liquid level sensor based on the tuning fork principle. It is a cost-effective solution with hygienic pipe fittings for point level detection in tanks, silos, and pipelines to prevent overfill and dry run conditions.',
-  image: '/elixir.png',
+  image: 'https://user47455.na.imgto.link/public/20261027/75e4aae97e3b92e887100483-elixir.avif',
   details: [
     'ECTFE coated, polished, and hygienic fork',
     'Extendable probe length from 68 to 3000 mm',
@@ -230,7 +230,7 @@ const highlightedProducts = [
   {
     id: 'ultrasonic',
     name: 'Ultrasonic Level Transmitter',
-    image: '/ultrasonic.png',
+    image: 'https://user47455.na.imgto.link/public/20261027/2b68597755479b14700b6b66-ultrasonic.avif',
     tagline: 'Non-Contact',
     highlight: '15m Range',
     desc: 'Ultrasonic Level Transmitter used for non-contact liquid level measurement. Features range up to 15m, non-contact measurement and high accuracy.',
@@ -259,7 +259,7 @@ const highlightedProducts = [
   {
     id: 'pressure-transmitter',
     name: 'Industrial Pressure Transmitter',
-    image: '/pressure-transmitter.png',
+    image: 'https://user47455.na.imgto.link/public/20261027/5afee39e0a29edcaef9146de-pressure-transmitter.avif',
     tagline: 'Compact & Robust',
     highlight: 'Up to 200 bar',
     desc: 'Industrial Pressure Transmitter used to measure pressure in gases, liquids, air, and oil. Designed to be compact, high accuracy and robust.',
@@ -283,7 +283,7 @@ const highlightedProducts = [
   {
     id: 'flow-meter',
     name: 'Electromagnetic Flow Meter',
-    image: '/EMAG.png',
+    image: 'https://user47455.na.imgto.link/public/20261027/1826d8d83b725db2b7180922-emag.avif',
     tagline: 'Maintenance-Free',
     highlight: 'No Moving Parts',
     desc: 'Electromagnetic Flow Meter used for measuring conductive liquid flow in industrial processes. High accuracy, no moving parts and maintenance-free.',
@@ -308,7 +308,7 @@ const highlightedProducts = [
   {
     id: 'radar-transmitter',
     name: 'Radar Level Transmitter',
-    image: '/RADAR.png',
+    image: 'https://user47455.na.imgto.link/public/20261027/c0ba1691ea12d6cda0891320-radar.avif',
     tagline: 'FMCW Technology',
     highlight: 'High Precision (<2mm)',
     desc: 'Radar Level Transmitter using FMCW technology for precise level measurement. High precision, non-contact, extreme condition performance.',
