@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchClients, subscribeToSiteMedia, type ClientDto } from '../lib/api';
+import { markHomeSectionReady } from '../lib/siteLoader';
 
 type Client = ClientDto;
 
@@ -330,9 +331,14 @@ const Clients: React.FC = () => {
       fetchClients()
         .then((data) => {
           if (active) setClientsList(data.clients ?? []);
+          markHomeSectionReady(
+            'clients',
+            (data.clients ?? []).slice(0, 12).map((c) => c.logoUrl),
+          );
         })
         .catch(() => {
           if (active) setClientsList([]);
+          markHomeSectionReady('clients');
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -388,9 +394,18 @@ const Clients: React.FC = () => {
               <ScrollingRow clients={dynamicRows[2] ?? []} speed="fast" />
             </div>
           </div>
+        ) : loading ? (
+          <div className="mb-8 flex justify-center gap-4 overflow-hidden px-4">
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className="h-20 w-52 flex-shrink-0 rounded-2xl border border-blue-400/20 skeleton-shimmer"
+              />
+            ))}
+          </div>
         ) : (
           <div className="text-center py-8 text-sm text-blue-200/60">
-            {loading ? 'Loading client logos...' : 'No client logos available.'}
+            No client logos available.
           </div>
         )}
 

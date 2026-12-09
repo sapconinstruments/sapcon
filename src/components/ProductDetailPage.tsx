@@ -31,12 +31,14 @@ import {
   type HighlightedProductDto,
 } from '../lib/api';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { preloadImages } from '../lib/siteLoader';
 import {
   buildProductShareUrl,
   navigateTo,
   requestQuoteForProduct,
 } from '../lib/navigation';
 import { ProductVideoPlayer } from './ProductVideoPlayer';
+import { ProductDetailSkeleton, ShimmerImage } from './SiteSkeleton';
 
 type ProductDetailPageProps = {
   code: string;
@@ -131,6 +133,21 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
         fetchProducts().catch(() => ({ catalog: [], highlighted: [] })),
       ]);
       if (seq !== loadSeqRef.current) return;
+      const targetApp = found?.product.application ?? '';
+      const targetSeg = found?.product.segment ?? '';
+      const scoreMatch = (item: CatalogProductDto) =>
+        (item.application === targetApp ? 2 : 0) + (item.segment === targetSeg ? 1 : 0);
+      const related = list.catalog
+        .filter((p) => p.itemCode.toUpperCase() !== clean.toUpperCase())
+        .sort((a, b) => scoreMatch(b) - scoreMatch(a))
+        .slice(0, 4);
+      if (!silent) {
+        await preloadImages([
+          found?.product.image,
+          ...related.map((r) => r.image),
+        ], 3000);
+        if (seq !== loadSeqRef.current) return;
+      }
       if (found) {
         setResolved(found);
         setNotFound(false);
@@ -138,16 +155,7 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
         setResolved(null);
         setNotFound(true);
       }
-      const targetApp = found?.product.application ?? '';
-      const targetSeg = found?.product.segment ?? '';
-      const scoreMatch = (item: CatalogProductDto) =>
-        (item.application === targetApp ? 2 : 0) + (item.segment === targetSeg ? 1 : 0);
-      setRelatedCatalog(
-        list.catalog
-          .filter((p) => p.itemCode.toUpperCase() !== clean.toUpperCase())
-          .sort((a, b) => scoreMatch(b) - scoreMatch(a))
-          .slice(0, 4),
-      );
+      setRelatedCatalog(related);
     } catch {
       if (seq !== loadSeqRef.current) return;
       if (!silent) {
@@ -324,11 +332,7 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
       </header>
 
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 space-y-10">
-        {loading && (
-          <div className="py-24 text-center text-sm text-gray-400">
-            Loading product details...
-          </div>
-        )}
+        {loading && <ProductDetailSkeleton />}
 
         {!loading && errorMsg && (
           <div className="max-w-xl mx-auto rounded-2xl border border-white/10 bg-[#0D1840] p-8 sm:p-12 text-center space-y-5">
@@ -454,10 +458,11 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                       >
                         {resolved.product.image &&
                         resolved.product.image !== '/sapcon-fallback.png' ? (
-                          <img
+                          <ShimmerImage
                             src={resolved.product.image}
                             alt={resolved.product.name}
                             className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                            skeletonClassName="skeleton-shimmer rounded-lg"
                           />
                         ) : (
                           <span className="text-sm text-slate-400">No product image uploaded</span>
@@ -1070,11 +1075,11 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                         className="relative h-48 w-full shrink-0 bg-white p-4 flex items-center justify-center overflow-hidden"
                       >
                         {item.image && item.image !== '/sapcon-fallback.png' ? (
-                          <img
+                          <ShimmerImage
                             src={item.image}
                             alt={item.name}
                             className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                            loading="lazy"
+                            skeletonClassName="skeleton-shimmer rounded-lg"
                           />
                         ) : (
                           <span className="text-xs text-slate-400">No image</span>

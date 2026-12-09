@@ -290,3 +290,26 @@ h1, h2, h3, h4, h5, h6 {
 .dark-input::placeholder {
   color: rgba(255, 255, 255, 0.3);
 }
+
+/* SKELETON SHIMMER LOADER */
+@keyframes sapcon-skeleton-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(13, 24, 64, 0.85) 0%,
+    rgba(30, 49, 114, 0.72) 45%,
+    rgba(6, 182, 212, 0.14) 50%,
+    rgba(30, 49, 114, 0.72) 55%,
+    rgba(13, 24, 64, 0.85) 100%
+  );
+  background-size: 200% 100%;
+  animation: sapcon-skeleton-sweep 1.6s ease-in-out infinite;
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Target, Wrench, Leaf, X, ChevronLeft, ChevronRight, Maximize2, Grid } from 'lucide-react';
 import { fetchAbout, subscribeToSiteMedia, type MediaAssetDto } from '../lib/api';
+import { markHomeSectionReady } from '../lib/siteLoader';
 
 const iconByPillarKey: Record<string, typeof Target> = {
   precision: Target,
@@ -53,9 +54,11 @@ export default function About() {
               })),
             );
           }
+          markHomeSectionReady('about', (data.images ?? []).slice(0, 2).map((i) => i.src));
         })
         .catch(() => {
           if (active) setAboutImages([]);
+          markHomeSectionReady('about');
         })
         .finally(() => {
           if (active) setLoadingImages(false);

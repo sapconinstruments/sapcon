@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowRight, Shield, Award, Cpu } from 'lucide-react';
 import { fetchHero, subscribeToSiteMedia, type HeroDto } from '../lib/api';
+import { markHomeSectionReady } from '../lib/siteLoader';
 
 const typingPhrases = [
   "Precision-Driven Industrial Solutions",
@@ -28,9 +29,11 @@ export default function Hero() {
       fetchHero()
         .then((data) => {
           if (active) setHeroData(data);
+          markHomeSectionReady('hero', [data?.backgroundImage, data?.logoImage]);
         })
         .catch(() => {
           if (active) setHeroData(null);
+          markHomeSectionReady('hero');
         });
     };
     loadHero();

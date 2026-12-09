@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchTeam, subscribeToSiteMedia, type TeamMemberDto } from '../lib/api';
+import { markHomeSectionReady } from '../lib/siteLoader';
+import { ShimmerImage, TeamGridSkeleton } from './SiteSkeleton';
 
 export default function Team() {
   const [teamList, setTeamList] = useState<TeamMemberDto[]>([]);
@@ -11,9 +13,11 @@ export default function Team() {
       fetchTeam()
         .then((data) => {
           if (active) setTeamList(data.team ?? []);
+          markHomeSectionReady('team', (data.team ?? []).map((m) => m.image));
         })
         .catch(() => {
           if (active) setTeamList([]);
+          markHomeSectionReady('team');
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -54,7 +58,7 @@ export default function Team() {
 
         {/* Team Grid */}
         {loading ? (
-          <div className="text-center py-12 text-sm text-gray-500">Loading leadership profiles...</div>
+          <TeamGridSkeleton />
         ) : teamList.length === 0 ? (
           <div className="text-center py-12 text-sm text-gray-500">No leadership profiles available.</div>
         ) : (
@@ -71,11 +75,11 @@ export default function Team() {
                 style={{ clipPath: 'polygon(0 0, 100% 0, 100% 88%, 0 100%)' }}
               >
                 {member.image ? (
-                  <img
+                  <ShimmerImage
                     src={member.image}
                     alt={member.name}
+                    wrapperClassName="w-full h-full"
                     className="w-full h-full object-cover object-top transition-all duration-500 scale-100 group-hover:scale-105"
-                    loading="lazy"
                     decoding="async"
                     width="400"
                     height="400"

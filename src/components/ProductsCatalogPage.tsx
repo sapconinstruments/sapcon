@@ -24,12 +24,14 @@ import {
   type ProductSpec,
 } from '../lib/api';
 import { PRODUCT_TYPES, SENSING_TYPES } from '../lib/classification';
+import { preloadImages } from '../lib/siteLoader';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   buildProductShareUrl,
   navigateTo,
   requestQuoteForProduct,
 } from '../lib/navigation';
+import { CatalogGridSkeleton, ShimmerImage } from './SiteSkeleton';
 
 type GroupMode = 'sensing' | 'productType' | 'media' | 'all';
 type ViewMode = 'grid' | 'list';
@@ -151,9 +153,20 @@ export default function ProductsCatalogPage({
       setErrorMsg(null);
     }
     fetchProducts(query)
-      .then((data) => {
+      .then(async (data) => {
         if (seq !== loadSeqRef.current) return;
-        setCatalogList(deduplicateByCode(data.catalog));
+        const uniqueCatalog = deduplicateByCode(data.catalog);
+        if (!silent) {
+          await preloadImages(
+            [
+              ...data.highlighted.map((h) => h.image),
+              ...uniqueCatalog.slice(0, 9).map((c) => c.image),
+            ],
+            3500,
+          );
+          if (seq !== loadSeqRef.current) return;
+        }
+        setCatalogList(uniqueCatalog);
         setHighlightedList(data.highlighted);
         setErrorMsg(null);
       })
@@ -802,11 +815,7 @@ export default function ProductsCatalogPage({
               </div>
             </div>
 
-            {loading && allUnified.length === 0 && (
-              <div className="rounded-xl border border-white/10 bg-[#0A0F2C]/80 py-20 text-center text-sm text-gray-400">
-                Loading products...
-              </div>
-            )}
+            {loading && allUnified.length === 0 && <CatalogGridSkeleton count={6} />}
 
             {!loading && errorMsg && allUnified.length === 0 && (
               <div className="rounded-xl border border-white/10 bg-[#0A0F2C]/80 py-14 px-6 text-center space-y-3">
@@ -840,7 +849,9 @@ export default function ProductsCatalogPage({
               </div>
             )}
 
-            {groupedSections.length > 0 && (
+            {!(loading && allUnified.length === 0) &&
+              filteredProducts.length > 0 &&
+              groupedSections.length > 0 && (
               <div className="space-y-8">
                 {groupedSections.map((group) => (
                   <section key={group.title} className="space-y-3.5">
@@ -872,11 +883,11 @@ export default function ProductsCatalogPage({
                                 className="w-full h-full flex items-center justify-center"
                               >
                                 {product.image && product.image !== '/sapcon-fallback.png' ? (
-                                  <img
+                                  <ShimmerImage
                                     src={product.image}
                                     alt={product.name}
                                     className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                                    loading="lazy"
+                                    skeletonClassName="skeleton-shimmer rounded-lg"
                                   />
                                 ) : (
                                   <span className="text-xs text-slate-400">No image uploaded</span>
@@ -1018,11 +1029,11 @@ export default function ProductsCatalogPage({
                               className="relative h-44 sm:h-40 sm:w-52 md:w-56 shrink-0 bg-white p-4 flex items-center justify-center overflow-hidden"
                             >
                               {product.image && product.image !== '/sapcon-fallback.png' ? (
-                                <img
+                                <ShimmerImage
                                   src={product.image}
                                   alt={product.name}
                                   className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                                  loading="lazy"
+                                  skeletonClassName="skeleton-shimmer rounded-lg"
                                 />
                               ) : (
                                 <span className="text-xs text-slate-400">No image</span>

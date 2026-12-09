@@ -7,7 +7,9 @@ import {
 } from '../lib/api';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { navigateTo } from '../lib/navigation';
+import { markHomeSectionReady } from '../lib/siteLoader';
 import { ProductVideoPlayer } from './ProductVideoPlayer';
+import { ShimmerImage } from './SiteSkeleton';
 
 export default function FeaturedProduct() {
   const [featuredInfo, setFeaturedInfo] = useState<FeaturedProductDto | null>(null);
@@ -24,9 +26,10 @@ export default function FeaturedProduct() {
     fetchFeaturedElixir()
       .then((data) => {
         if (data) setFeaturedInfo(data);
+        markHomeSectionReady('featured', [data?.image]);
       })
       .catch(() => {
-        // handled by empty state
+        markHomeSectionReady('featured');
       })
       .finally(() => {
         setLoadingFeatured(false);
@@ -84,20 +87,20 @@ export default function FeaturedProduct() {
 
                 <div className="rounded-2xl border border-white/10 bg-[#08102A]/70 overflow-hidden flex items-center justify-center min-h-[360px] lg:min-h-[480px]">
                   {featuredInfo?.image ? (
-                    <img
+                    <ShimmerImage
                       src={featuredInfo.image}
                       alt={featuredInfo.name}
+                      wrapperClassName="w-full h-full min-h-[360px] lg:min-h-[480px]"
                       className="w-full h-full min-h-[360px] lg:min-h-[480px] max-h-[55vh] lg:max-h-[65vh] object-cover relative z-10 hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
                       decoding="async"
                       width="600"
                       height="800"
                     />
+                  ) : loadingFeatured ? (
+                    <div className="w-full min-h-[360px] lg:min-h-[480px] skeleton-shimmer" />
                   ) : (
                     <div className="text-xs text-gray-400 px-6 text-center">
-                      {loadingFeatured
-                        ? 'Loading product image...'
-                        : 'Featured product preview unavailable.'}
+                      Featured product preview unavailable.
                     </div>
                   )}
                 </div>
@@ -156,12 +159,20 @@ export default function FeaturedProduct() {
                 <div className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
                   Key Features
                 </div>
-                <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                  {featuredInfo?.description ??
-                    (loadingFeatured
-                      ? 'Loading featured product details...'
-                      : 'Featured product details unavailable.')}
-                </p>
+                {featuredInfo?.description ? (
+                  <p className="text-gray-400 text-sm leading-relaxed mb-6">
+                    {featuredInfo.description}
+                  </p>
+                ) : loadingFeatured ? (
+                  <div className="space-y-2 mb-6">
+                    <div className="h-4 w-full rounded skeleton-shimmer" />
+                    <div className="h-4 w-4/5 rounded skeleton-shimmer" />
+                  </div>
+                ) : (
+                  <p className="text-gray-400 text-sm leading-relaxed mb-6">
+                    Featured product details unavailable.
+                  </p>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   {(featuredInfo?.features ?? []).map((feature, index) => (
                     <div

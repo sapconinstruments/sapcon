@@ -12,6 +12,8 @@ import LeadForm from './components/LeadForm';
 import CompanyChatbot from './components/CompanyChatbot';
 import ProductsCatalogPage from './components/ProductsCatalogPage';
 import ProductDetailPage from './components/ProductDetailPage';
+import { FullSiteSkeleton } from './components/SiteSkeleton';
+import { isHomeAlreadyLoaded, subscribeHomeReady } from './lib/siteLoader';
 import { parseAppRoute, type AppRoute } from './lib/navigation';
 import { useScrollAnimation } from './hooks/useScrollAnimation';
 
@@ -68,7 +70,18 @@ function ScrollProgress() {
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseAppRoute());
+  const [homeReady, setHomeReady] = useState(() => isHomeAlreadyLoaded());
   useScrollAnimation(route.page);
+
+  useEffect(() => {
+    if (homeReady || route.page !== 'home') return;
+    const unsub = subscribeHomeReady(() => setHomeReady(true));
+    const failsafe = window.setTimeout(() => setHomeReady(true), 6500);
+    return () => {
+      unsub();
+      window.clearTimeout(failsafe);
+    };
+  }, [homeReady, route.page]);
 
   useEffect(() => {
     const syncRoute = () => setRoute(parseAppRoute());
@@ -84,6 +97,7 @@ export default function App() {
     <>
       <CursorGlow />
       <ScrollProgress />
+      <FullSiteSkeleton visible={route.page === 'home' && !homeReady} />
       {route.page === 'products' ? (
         <ProductsCatalogPage
           initialApplication={route.application}

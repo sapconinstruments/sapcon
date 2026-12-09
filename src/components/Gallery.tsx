@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Maximize2, X, Grid } from 'lucide-react';
 import { fetchGallery, subscribeToSiteMedia, type MediaAssetDto } from '../lib/api';
+import { markHomeSectionReady } from '../lib/siteLoader';
 
 export default function Gallery() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -31,12 +32,17 @@ export default function Gallery() {
           setCurrentIndex(0);
           setCurrentVideoIndex(0);
           setCurrentStallIndex(0);
+          markHomeSectionReady('gallery', [
+            data.installations?.[0]?.src,
+            data.stalls?.[0]?.src,
+          ]);
         })
         .catch(() => {
           if (!active) return;
           setGalleryImages([]);
           setGalleryStalls([]);
           setGalleryVideos([]);
+          markHomeSectionReady('gallery');
         })
         .finally(() => {
           if (active) setLoading(false);
