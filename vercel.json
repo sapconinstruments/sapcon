@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/media/:path*",
+      "destination": "https://xtqjosfperieuzmmbmdy.supabase.co/storage/v1/object/public/sapcon-media/:path*"
+    },
+    {
+      "source": "/_api/:path*",
+      "destination": "https://xtqjosfperieuzmmbmdy.supabase.co/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
