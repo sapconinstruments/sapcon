@@ -66,12 +66,6 @@ function ScrollProgress() {
   );
 }
 
-const ADMIN_RAW =
-  (import.meta.env.VITE_ADMIN_URL as string | undefined)?.trim().replace(/\/+$/, '') ||
-  'https://sapadmin.vercel.app';
-const ADMIN_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/i.test(ADMIN_RAW);
-const ADMIN_PANEL_URL = import.meta.env.DEV || !ADMIN_IS_LOCAL ? ADMIN_RAW : '';
-
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseAppRoute());
   useScrollAnimation(route.page);
@@ -121,18 +115,6 @@ export default function App() {
           <div className="text-gray-600 text-xs leading-relaxed max-w-3xl mx-auto">
             All rights reserved. Except as permitted by the copyright law applicable to you, you may not reproduce or communicate any of the content on this website, including files downloadable from this website, without the permission of the copyright owner.
           </div>
-          {ADMIN_PANEL_URL && (
-            <div className="mt-4">
-              <a
-                href={ADMIN_PANEL_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-gray-500 hover:text-[#06B6D4] transition-colors underline underline-offset-4"
-              >
-                Admin Portal
-              </a>
-            </div>
-          )}
         </div>
       </footer>
       <CompanyChatbot />
