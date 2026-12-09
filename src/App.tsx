@@ -68,7 +68,7 @@ function ScrollProgress() {
 
 const ADMIN_RAW =
   (import.meta.env.VITE_ADMIN_URL as string | undefined)?.trim().replace(/\/+$/, '') ||
-  'https://sapadmin.netlify.app';
+  'https://sapadmin.vercel.app';
 const ADMIN_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/i.test(ADMIN_RAW);
 const ADMIN_PANEL_URL = import.meta.env.DEV || !ADMIN_IS_LOCAL ? ADMIN_RAW : '';
 

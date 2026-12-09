@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sapconinstruments.netlify.app/sitemap.xml
+Sitemap: https://sapconinstruments.vercel.app/sitemap.xml

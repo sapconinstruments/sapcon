@@ -99,7 +99,7 @@ export function navigateTo(path: string, options?: { scrollToId?: string }) {
   }
 }
 
-const DEFAULT_PUBLIC_SITE_URL = 'https://sapconinstruments.netlify.app';
+const DEFAULT_PUBLIC_SITE_URL = 'https://sapconinstruments.vercel.app';
 
 export function buildProductShareUrl(code: string): string {
   const configuredBase = (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined)?.trim().replace(/\/+$/, '');
