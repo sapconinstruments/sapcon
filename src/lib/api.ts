@@ -173,7 +173,7 @@ const API_TIMEOUT_MS = 15000;
  */
 function withTimeout<T>(
   operation: PromiseLike<T>,
-  message = 'The catalog service did not respond in time. Check your connection and try again.',
+  message = 'Unable to load right now. Please check your connection and try again.',
   ms = API_TIMEOUT_MS,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -193,9 +193,7 @@ function withTimeout<T>(
 
 function getClient() {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error(
-      'Supabase is not configured. Copy .env.example to .env and set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-    );
+    throw new Error('Unable to connect right now. Please try again shortly.');
   }
   return supabase;
 }
@@ -683,8 +681,7 @@ export async function fetchProducts(query?: string): Promise<ProductsApiResponse
   );
 
   if (catalogRes.error) {
-    const msg = catalogRes.error.message?.trim() || 'Unable to reach product catalog database (network/ISP connection timed out).';
-    throw new Error(msg);
+    throw new Error('Unable to load products right now. Please try again.');
   }
 
   let catalog = (catalogRes.data ?? []).map((r) => {

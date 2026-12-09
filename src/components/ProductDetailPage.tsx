@@ -102,9 +102,11 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
       return;
     }
     if (!isSupabaseConfigured) {
-      setResolved(null);
-      setNotFound(false);
-      setErrorMsg('Product catalog is not configured for this environment.');
+      if (!silent) {
+        setResolved(null);
+        setNotFound(false);
+        setErrorMsg('Product details could not be loaded right now. Please try again.');
+      }
       setLoading(false);
       return;
     }
@@ -146,15 +148,13 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
           .sort((a, b) => scoreMatch(b) - scoreMatch(a))
           .slice(0, 4),
       );
-    } catch (err) {
+    } catch {
       if (seq !== loadSeqRef.current) return;
-      setResolved(null);
-      setNotFound(false);
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load product details. Please try again.',
-      );
+      if (!silent) {
+        setResolved(null);
+        setNotFound(false);
+        setErrorMsg('Unable to load product details. Please try again.');
+      }
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
     }
@@ -321,9 +321,9 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
         )}
 
         {!loading && errorMsg && (
-          <div className="max-w-xl mx-auto rounded-2xl border border-amber-400/25 bg-amber-500/10 p-8 sm:p-12 text-center space-y-5">
+          <div className="max-w-xl mx-auto rounded-2xl border border-white/10 bg-[#0D1840] p-8 sm:p-12 text-center space-y-5">
             <h1 className="text-2xl sm:text-3xl font-bold text-white">Unable to Load Product</h1>
-            <p className="text-sm text-amber-100/80">{errorMsg}</p>
+            <p className="text-sm text-gray-300">{errorMsg}</p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
