@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Users, Factory, Globe as Globe2, Award, CheckCircle } from 'lucide-react';
+import { fetchStats } from '../lib/api';
+
+const iconByStatLabel: Record<string, typeof Award> = {
+  'Years of Experience': Award,
+  'Clients Worldwide': Users,
+  'Installations': CheckCircle,
+  'BOM Variants': Factory,
+  'Revenue in R&D': Globe2,
+};
 
 const stats = [
   { icon: Award, value: 40, suffix: '+', label: 'Years of Experience', desc: 'Trusted industrial expertise' },
@@ -29,16 +38,22 @@ function StatCard({ icon: Icon, value, suffix, label, desc, index }: {
     if (!isVisible) return;
     const duration = 2000;
     const start = Date.now();
+    let frame = 0;
     const tick = () => {
       const elapsed = Date.now() - start;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       setCount(Math.floor(eased * value));
-      if (progress < 1) requestAnimationFrame(tick);
+      if (progress < 1) frame = requestAnimationFrame(tick);
       else setCount(value);
     };
-    const timer = setTimeout(() => requestAnimationFrame(tick), index * 150);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      frame = requestAnimationFrame(tick);
+    }, index * 150);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
   }, [isVisible, value, index]);
 
   return (
@@ -104,6 +119,28 @@ function StatCard({ icon: Icon, value, suffix, label, desc, index }: {
 }
 
 export default function Stats() {
+  const [statList, setStatList] = useState(stats);
+
+  useEffect(() => {
+    let active = true;
+    fetchStats()
+      .then((data) => {
+        if (!active || !data.stats.length) return;
+        setStatList(
+          data.stats.map((item) => ({
+            ...item,
+            icon: iconByStatLabel[item.label] ?? Award,
+          })),
+        );
+      })
+      .catch(() => {
+        // Keep fallback static stats if API is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section className="relative bg-white py-20 lg:py-28 overflow-hidden">
 
@@ -135,7 +172,7 @@ export default function Stats() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
-          {stats.map((stat, i) => (
+          {statList.map((stat, i) => (
             <StatCard key={stat.label} {...stat} index={i} />
           ))}
         </div>

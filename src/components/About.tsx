@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Target, Wrench, Leaf, X, ChevronLeft, ChevronRight, Maximize2, Grid } from 'lucide-react';
+import { fetchAbout, subscribeToSiteMedia, type MediaAssetDto } from '../lib/api';
 
-const images = Array.from({ length: 19 }, (_, i) => ({
-  id: i + 1,
-  src: `/${i + 1}.jpeg`
-}));
+const iconByPillarKey: Record<string, typeof Target> = {
+  precision: Target,
+  site: Wrench,
+  sustainable: Leaf,
+};
 
-const pillars = [
+const defaultPillars = [
   {
     icon: Target,
     title: 'Precision Manufacturing',
@@ -29,10 +31,52 @@ export default function About() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showGrid, setShowGrid] = useState(false);
-  const [previewImage, setPreviewImage] = useState<typeof images[0] | null>(null);
+  const [previewImage, setPreviewImage] = useState<MediaAssetDto | null>(null);
+  const [aboutImages, setAboutImages] = useState<MediaAssetDto[]>([]);
+  const [loadingImages, setLoadingImages] = useState(true);
+  const [pillarList, setPillarList] = useState(defaultPillars);
 
-  const handleNext = () => setCurrentIndex((prev) => (prev + 1) % images.length);
-  const handlePrev = () => setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+  useEffect(() => {
+    let active = true;
+    const loadAbout = () => {
+      fetchAbout()
+        .then((data) => {
+          if (!active) return;
+          setAboutImages(data.images ?? []);
+          setCurrentIndex(0);
+          if (data.pillars?.length) {
+            setPillarList(
+              data.pillars.map((p) => ({
+                icon: iconByPillarKey[p.key] ?? Target,
+                title: p.title,
+                desc: p.desc,
+              })),
+            );
+          }
+        })
+        .catch(() => {
+          if (active) setAboutImages([]);
+        })
+        .finally(() => {
+          if (active) setLoadingImages(false);
+        });
+    };
+    loadAbout();
+    const unsubscribe = subscribeToSiteMedia(loadAbout, ['media_assets', 'site_content']);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const handleNext = () => {
+    if (aboutImages.length === 0) return;
+    setCurrentIndex((prev) => (prev + 1) % aboutImages.length);
+  };
+  const handlePrev = () => {
+    if (aboutImages.length === 0) return;
+    setCurrentIndex((prev) => (prev - 1 + aboutImages.length) % aboutImages.length);
+  };
   return (
     <>
       <section id="about" className="relative ambient-bg-dark py-20 lg:py-28 overflow-hidden">
@@ -84,7 +128,7 @@ export default function About() {
 
             {/* Right: Pillar cards */}
             <div className="lg:col-span-7 xl:pl-2 space-y-5 fade-right relative mt-12 lg:mt-0">
-              {pillars.map((pillar, i) => {
+              {pillarList.map((pillar, i) => {
                 const Icon = pillar.icon;
                 return (
                   <div
@@ -127,43 +171,51 @@ export default function About() {
                 className="relative flex flex-col rounded-3xl overflow-hidden border border-[#4A6CF7]/20 shadow-2xl shadow-blue-900/10 hover:border-[#4A6CF7]/40 transition-colors duration-300 fade-up mt-6"
                 style={{ transitionDelay: '0.3s', background: 'linear-gradient(160deg, #0D1840 0%, #0A0F2C 100%)' }}
               >
-                <div className="relative aspect-[16/7] w-full overflow-hidden bg-black">
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={currentIndex}
-                      src={images[currentIndex].src}
-                      alt={`Installation ${images[currentIndex].id}`}
-                      initial={{ opacity: 0, scale: 1.05 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.6, ease: "easeOut" }}
-                      className="absolute inset-0 w-full h-full object-cover opacity-80"
-                    />
-                  </AnimatePresence>
+                <div className="relative aspect-[16/7] w-full overflow-hidden bg-black flex items-center justify-center">
+                  {aboutImages.length > 0 ? (
+                    <>
+                      <AnimatePresence mode="wait">
+                        <motion.img
+                          key={aboutImages[currentIndex]?.id ?? currentIndex}
+                          src={aboutImages[currentIndex]?.src}
+                          alt={`Installation ${aboutImages[currentIndex]?.id}`}
+                          initial={{ opacity: 0, scale: 1.05 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.6, ease: "easeOut" }}
+                          className="absolute inset-0 w-full h-full object-cover opacity-80"
+                        />
+                      </AnimatePresence>
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
 
-                  <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
-                    <button
-                      onClick={handlePrev}
-                      className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
-                    >
-                      <ChevronLeft size={20} />
-                    </button>
-                    <button
-                      onClick={handleNext}
-                      className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
-                    >
-                      <ChevronRight size={20} />
-                    </button>
-                  </div>
+                      <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
+                        <button
+                          onClick={handlePrev}
+                          className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                        <button
+                          onClick={handleNext}
+                          className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                      </div>
 
-                  <button
-                    onClick={() => setPreviewImage(images[currentIndex])}
-                    className="absolute top-3 right-3 z-20 w-9 h-9 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-white/20 transition-all"
-                  >
-                    <Maximize2 size={16} />
-                  </button>
+                      <button
+                        onClick={() => aboutImages[currentIndex] && setPreviewImage(aboutImages[currentIndex])}
+                        className="absolute top-3 right-3 z-20 w-9 h-9 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-white/20 transition-all"
+                      >
+                        <Maximize2 size={16} />
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-xs text-gray-400">
+                      {loadingImages ? 'Loading facility photos...' : 'No facility photos available.'}
+                    </span>
+                  )}
                 </div>
 
                 <div className="p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-t border-white/10 relative z-20">
@@ -205,7 +257,7 @@ export default function About() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {images.map((img) => (
+                {aboutImages.map((img) => (
                   <motion.div
                     key={img.id}
                     initial={{ opacity: 0, y: 20 }}

@@ -1,21 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Maximize2, X, Grid } from 'lucide-react';
-
-const images = Array.from({ length: 34 }, (_, i) => ({
-  id: i + 1,
-  src: `/Installations/${i + 1}.jpeg`
-}));
-
-const stallImages = Array.from({ length: 16 }, (_, i) => ({
-  id: i + 1,
-  src: `/stall/${i + 1}.jpeg`
-}));
-
-const plantVideos = Array.from({ length: 5 }, (_, i) => ({
-  id: i + 1,
-  src: `/video/${i + 1}.mp4`
-}));
+import { fetchGallery, subscribeToSiteMedia, type MediaAssetDto } from '../lib/api';
 
 export default function Gallery() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -27,66 +13,107 @@ export default function Gallery() {
   const [showGrid, setShowGrid] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
   const [showStallPhotos, setShowStallPhotos] = useState(false);
-  const [previewImage, setPreviewImage] = useState<{ id: number, src: string } | null>(null);
+  const [previewImage, setPreviewImage] = useState<MediaAssetDto | null>(null);
+  const [galleryImages, setGalleryImages] = useState<MediaAssetDto[]>([]);
+  const [galleryStalls, setGalleryStalls] = useState<MediaAssetDto[]>([]);
+  const [galleryVideos, setGalleryVideos] = useState<MediaAssetDto[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadGallery = () => {
+      fetchGallery()
+        .then((data) => {
+          if (!active) return;
+          setGalleryImages(data.installations ?? []);
+          setGalleryStalls(data.stalls ?? []);
+          setGalleryVideos(data.videos ?? []);
+          setCurrentIndex(0);
+          setCurrentVideoIndex(0);
+          setCurrentStallIndex(0);
+        })
+        .catch(() => {
+          if (!active) return;
+          setGalleryImages([]);
+          setGalleryStalls([]);
+          setGalleryVideos([]);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    loadGallery();
+    const unsubscribe = subscribeToSiteMedia(loadGallery, ['media_assets', 'site_content']);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   // Auto-slider logic for installations
   useEffect(() => {
-    if (isHovered || showGrid || isVideoHovered || showVideo || showStallPhotos || previewImage) return;
+    if (galleryImages.length === 0 || isHovered || showGrid || isVideoHovered || showVideo || showStallPhotos || previewImage) return;
 
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % images.length);
+      setCurrentIndex((prev) => (prev + 1) % galleryImages.length);
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [isHovered, showGrid, isVideoHovered, showVideo, showStallPhotos, previewImage]);
+  }, [isHovered, showGrid, isVideoHovered, showVideo, showStallPhotos, previewImage, galleryImages.length]);
 
   // Auto-slider logic for videos
   useEffect(() => {
-    if (isHovered || showGrid || isVideoHovered || showVideo || showStallPhotos || previewImage) return;
+    if (galleryVideos.length === 0 || isHovered || showGrid || isVideoHovered || showVideo || showStallPhotos || previewImage) return;
 
     const timer = setInterval(() => {
-      setCurrentVideoIndex((prev) => (prev + 1) % plantVideos.length);
+      setCurrentVideoIndex((prev) => (prev + 1) % galleryVideos.length);
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [isHovered, showGrid, isVideoHovered, showVideo, showStallPhotos, previewImage]);
+  }, [isHovered, showGrid, isVideoHovered, showVideo, showStallPhotos, previewImage, galleryVideos.length]);
 
   // Auto-slider logic for stall photos
   useEffect(() => {
-    if (isHovered || showGrid || isStallHovered || showVideo || showStallPhotos || previewImage) return;
+    if (galleryStalls.length === 0 || isHovered || showGrid || isStallHovered || showVideo || showStallPhotos || previewImage) return;
 
     const timer = setInterval(() => {
-      setCurrentStallIndex((prev) => (prev + 1) % stallImages.length);
+      setCurrentStallIndex((prev) => (prev + 1) % galleryStalls.length);
     }, 4000);
 
     return () => clearInterval(timer);
-  }, [isHovered, showGrid, isStallHovered, showVideo, showStallPhotos, previewImage]);
+  }, [isHovered, showGrid, isStallHovered, showVideo, showStallPhotos, previewImage, galleryStalls.length]);
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev + 1) % images.length);
+    if (galleryImages.length === 0) return;
+    setCurrentIndex((prev) => (prev + 1) % galleryImages.length);
   };
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+    if (galleryImages.length === 0) return;
+    setCurrentIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
   };
 
   const handleNextVideo = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentVideoIndex((prev) => (prev + 1) % plantVideos.length);
+    if (galleryVideos.length === 0) return;
+    setCurrentVideoIndex((prev) => (prev + 1) % galleryVideos.length);
   };
   const handlePrevVideo = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentVideoIndex((prev) => (prev - 1 + plantVideos.length) % plantVideos.length);
+    if (galleryVideos.length === 0) return;
+    setCurrentVideoIndex((prev) => (prev - 1 + galleryVideos.length) % galleryVideos.length);
   };
 
   const handleNextStall = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentStallIndex((prev) => (prev + 1) % stallImages.length);
+    if (galleryStalls.length === 0) return;
+    setCurrentStallIndex((prev) => (prev + 1) % galleryStalls.length);
   };
   const handlePrevStall = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentStallIndex((prev) => (prev - 1 + stallImages.length) % stallImages.length);
+    if (galleryStalls.length === 0) return;
+    setCurrentStallIndex((prev) => (prev - 1 + galleryStalls.length) % galleryStalls.length);
   };
 
   // Keyboard controls for modal
@@ -126,55 +153,66 @@ export default function Gallery() {
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black group cursor-pointer" onClick={() => setShowGrid(true)}>
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={currentIndex}
-                    src={images[currentIndex].src}
-                    alt={`Installation ${images[currentIndex].id}`}
-                    initial={{ opacity: 0, scale: 1.05 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                    className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80"
-                  />
-                </AnimatePresence>
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black group cursor-pointer flex items-center justify-center" onClick={() => setShowGrid(true)}>
+                {galleryImages.length > 0 ? (
+                  <>
+                    <AnimatePresence mode="wait">
+                      <motion.img
+                        key={galleryImages[currentIndex]?.id ?? currentIndex}
+                        src={galleryImages[currentIndex]?.src}
+                        alt={`Installation ${galleryImages[currentIndex]?.id}`}
+                        initial={{ opacity: 0, scale: 1.05 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80"
+                      />
+                    </AnimatePresence>
 
-                {/* Top Progress Bar */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-20">
-                  <motion.div
-                    key={currentIndex + (isHovered ? "-paused" : "")}
-                    className="h-full bg-gradient-to-r from-[#4A6CF7] to-[#06B6D4]"
-                    initial={{ width: "0%" }}
-                    animate={{ width: isHovered ? "100%" : "100%" }}
-                    transition={{ duration: isHovered ? 0 : 3, ease: "linear" }}
-                    style={{ width: isHovered ? "100%" : "auto" }}
-                  />
-                </div>
+                    {/* Top Progress Bar */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-20">
+                      <motion.div
+                        key={currentIndex + (isHovered ? "-paused" : "")}
+                        className="h-full bg-gradient-to-r from-[#4A6CF7] to-[#06B6D4]"
+                        initial={{ width: "0%" }}
+                        animate={{ width: isHovered ? "100%" : "100%" }}
+                        transition={{ duration: isHovered ? 0 : 3, ease: "linear" }}
+                        style={{ width: isHovered ? "100%" : "auto" }}
+                      />
+                    </div>
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
-                {/* Slider Controls (Arrows) */}
-                <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
-                  <button
-                    onClick={handlePrev}
-                    className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                  <button
-                    onClick={handleNext}
-                    className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
+                    {/* Slider Controls (Arrows) */}
+                    <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
+                      <button
+                        onClick={handlePrev}
+                        className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
+                      >
+                        <ChevronLeft size={20} />
+                      </button>
+                      <button
+                        onClick={handleNext}
+                        className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
+                      >
+                        <ChevronRight size={20} />
+                      </button>
+                    </div>
 
-                <button
-                  onClick={(e) => { e.stopPropagation(); setPreviewImage(images[currentIndex]); }}
-                  className="absolute top-4 right-4 z-20 w-10 h-10 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-white/20 transition-all"
-                >
-                  <Maximize2 size={18} />
-                </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (galleryImages[currentIndex]) setPreviewImage(galleryImages[currentIndex]);
+                      }}
+                      className="absolute top-4 right-4 z-20 w-10 h-10 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-white/20 transition-all"
+                    >
+                      <Maximize2 size={18} />
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-gray-400 px-4 text-center">
+                    {loading ? 'Loading installation photos...' : 'No installation photos available.'}
+                  </span>
+                )}
               </div>
 
               <div className="p-6 flex flex-col flex-1 border-t border-white/10 relative z-20">
@@ -196,51 +234,59 @@ export default function Gallery() {
               onMouseEnter={() => setIsVideoHovered(true)}
               onMouseLeave={() => setIsVideoHovered(false)}
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black group cursor-pointer" onClick={() => setShowVideo(true)}>
-                <AnimatePresence mode="wait">
-                  <motion.video
-                    key={currentVideoIndex}
-                    src={plantVideos[currentVideoIndex].src}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    initial={{ opacity: 0, scale: 1.05 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                    className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80"
-                  />
-                </AnimatePresence>
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black group cursor-pointer flex items-center justify-center" onClick={() => setShowVideo(true)}>
+                {galleryVideos.length > 0 ? (
+                  <>
+                    <AnimatePresence mode="wait">
+                      <motion.video
+                        key={galleryVideos[currentVideoIndex]?.id ?? currentVideoIndex}
+                        src={galleryVideos[currentVideoIndex]?.src}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        initial={{ opacity: 0, scale: 1.05 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80"
+                      />
+                    </AnimatePresence>
 
-                {/* Top Progress Bar */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-20">
-                  <motion.div
-                    key={currentVideoIndex + (isVideoHovered ? "-paused" : "")}
-                    className="h-full bg-gradient-to-r from-[#06B6D4] to-[#4A6CF7]"
-                    initial={{ width: "0%" }}
-                    animate={{ width: isVideoHovered ? "100%" : "100%" }}
-                    transition={{ duration: isVideoHovered ? 0 : 5, ease: "linear" }}
-                    style={{ width: isVideoHovered ? "100%" : "auto" }}
-                  />
-                </div>
+                    {/* Top Progress Bar */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-20">
+                      <motion.div
+                        key={currentVideoIndex + (isVideoHovered ? "-paused" : "")}
+                        className="h-full bg-gradient-to-r from-[#06B6D4] to-[#4A6CF7]"
+                        initial={{ width: "0%" }}
+                        animate={{ width: isVideoHovered ? "100%" : "100%" }}
+                        transition={{ duration: isVideoHovered ? 0 : 5, ease: "linear" }}
+                        style={{ width: isVideoHovered ? "100%" : "auto" }}
+                      />
+                    </div>
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
-                {/* Slider Controls (Arrows) */}
-                <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
-                  <button
-                    onClick={handlePrevVideo}
-                    className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#06B6D4] transition-all transform hover:scale-110"
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                  <button
-                    onClick={handleNextVideo}
-                    className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#06B6D4] transition-all transform hover:scale-110"
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
+                    {/* Slider Controls (Arrows) */}
+                    <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
+                      <button
+                        onClick={handlePrevVideo}
+                        className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#06B6D4] transition-all transform hover:scale-110"
+                      >
+                        <ChevronLeft size={20} />
+                      </button>
+                      <button
+                        onClick={handleNextVideo}
+                        className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#06B6D4] transition-all transform hover:scale-110"
+                      >
+                        <ChevronRight size={20} />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <span className="text-xs text-gray-400 px-4 text-center">
+                    {loading ? 'Loading plant tour videos...' : 'No plant tour videos available.'}
+                  </span>
+                )}
               </div>
 
               <div className="p-6 flex flex-col flex-1 border-t border-white/10 relative z-20">
@@ -262,49 +308,56 @@ export default function Gallery() {
               onMouseEnter={() => setIsStallHovered(true)}
               onMouseLeave={() => setIsStallHovered(false)}
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black group cursor-pointer" onClick={() => setShowStallPhotos(true)}>
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={currentStallIndex}
-                    src={stallImages[currentStallIndex].src}
-                    alt={`Stall Photo ${stallImages[currentStallIndex].id}`}
-                    initial={{ opacity: 0, scale: 1.05 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                    className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80"
-                    onError={(e) => { e.currentTarget.src = 'https://images.pexels.com/photos/236750/pexels-photo-236750.jpeg?auto=compress&cs=tinysrgb&w=600' }}
-                  />
-                </AnimatePresence>
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black group cursor-pointer flex items-center justify-center" onClick={() => setShowStallPhotos(true)}>
+                {galleryStalls.length > 0 ? (
+                  <>
+                    <AnimatePresence mode="wait">
+                      <motion.img
+                        key={galleryStalls[currentStallIndex]?.id ?? currentStallIndex}
+                        src={galleryStalls[currentStallIndex]?.src}
+                        alt={`Stall Photo ${galleryStalls[currentStallIndex]?.id}`}
+                        initial={{ opacity: 0, scale: 1.05 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80"
+                      />
+                    </AnimatePresence>
 
-                {/* Top Progress Bar */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-20">
-                  <motion.div
-                    key={currentStallIndex + (isStallHovered ? "-paused" : "")}
-                    className="h-full bg-gradient-to-r from-[#4A6CF7] to-[#06B6D4]"
-                    initial={{ width: "0%" }}
-                    animate={{ width: isStallHovered ? "100%" : "100%" }}
-                    transition={{ duration: isStallHovered ? 0 : 4, ease: "linear" }}
-                    style={{ width: isStallHovered ? "100%" : "auto" }}
-                  />
-                </div>
+                    {/* Top Progress Bar */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-20">
+                      <motion.div
+                        key={currentStallIndex + (isStallHovered ? "-paused" : "")}
+                        className="h-full bg-gradient-to-r from-[#4A6CF7] to-[#06B6D4]"
+                        initial={{ width: "0%" }}
+                        animate={{ width: isStallHovered ? "100%" : "100%" }}
+                        transition={{ duration: isStallHovered ? 0 : 4, ease: "linear" }}
+                        style={{ width: isStallHovered ? "100%" : "auto" }}
+                      />
+                    </div>
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
-                {/* Slider Controls (Arrows) */}
-                <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
-                  <button
-                    onClick={handlePrevStall}
-                    className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                  <button
-                    onClick={handleNextStall}
-                    className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F2C] via-transparent to-transparent pointer-events-none z-10" />
+                    {/* Slider Controls (Arrows) */}
+                    <div className="absolute inset-0 flex items-center justify-between px-3 z-20 opacity-0 hover:opacity-100 transition-opacity duration-300">
+                      <button
+                        onClick={handlePrevStall}
+                        className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
+                      >
+                        <ChevronLeft size={20} />
+                      </button>
+                      <button
+                        onClick={handleNextStall}
+                        className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-[#4A6CF7] transition-all transform hover:scale-110"
+                      >
+                        <ChevronRight size={20} />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <span className="text-xs text-gray-400 px-4 text-center">
+                    {loading ? 'Loading exhibition photos...' : 'No exhibition photos available.'}
+                  </span>
+                )}
               </div>
 
               <div className="p-6 flex flex-col flex-1 border-t border-white/10 relative z-20">
@@ -343,7 +396,7 @@ export default function Gallery() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {images.map((img) => (
+                {galleryImages.map((img) => (
                   <motion.div
                     key={img.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -390,7 +443,7 @@ export default function Gallery() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {plantVideos.map((vid) => (
+                {galleryVideos.map((vid) => (
                   <motion.div
                     key={vid.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -432,7 +485,7 @@ export default function Gallery() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {stallImages.map((img) => (
+                {galleryStalls.map((img) => (
                   <motion.div
                     key={img.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -445,7 +498,6 @@ export default function Gallery() {
                       src={img.src}
                       alt={`SAPCON Instruments Stall Photo ${img.id}`}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
-                      onError={(e) => { e.currentTarget.src = 'https://images.pexels.com/photos/236750/pexels-photo-236750.jpeg?auto=compress&cs=tinysrgb&w=600' }}
                       loading="lazy"
                       decoding="async"
                       width="600"

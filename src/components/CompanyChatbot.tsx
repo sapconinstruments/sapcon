@@ -1,5 +1,6 @@
-import { FormEvent, useMemo, useState } from 'react';
-import { Bot, MessageCircle, Send, X } from 'lucide-react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Bot, MessageCircle, RotateCcw, Send, X } from 'lucide-react';
+import { clearChatSession, fetchChatHistory, sendChatQuery } from '../lib/api';
 
 type ChatMessage = {
   role: 'user' | 'bot';
@@ -597,58 +598,169 @@ function buildCompanyReply(query: string) {
   return 'I can help with Sapcon-related queries about products, industries, team, certifications, or contact details. Ask me a specific company question.';
 }
 
+const WELCOME_MESSAGE: ChatMessage = {
+  role: 'bot',
+  text: 'Hi, I am the Sapcon Assistant. Ask about products, featured specs, applications, company profile, or dealer and partner contacts by location.',
+};
+
+const SESSION_STORAGE_KEY = 'sapcon_chat_session_id';
+
 export default function CompanyChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const [chatStage, setChatStage] = useState<ChatStage>('new');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: 'bot',
-      text: 'Hi, I am the Sapcon Assistant. Ask about products, featured specs, applications, company profile, or dealer and partner contacts by location.',
-    },
-  ]);
+  const [sessionId, setSessionId] = useState<string | undefined>(() => {
+    try {
+      return sessionStorage.getItem(SESSION_STORAGE_KEY) || undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const requestIdRef = useRef(0);
 
-  const canSend = useMemo(() => input.trim().length > 0, [input]);
+  useEffect(() => {
+    if (!sessionId) return;
+    let active = true;
+    fetchChatHistory(sessionId)
+      .then((data) => {
+        if (!active || !data.messages.length) return;
+        setMessages([
+          WELCOME_MESSAGE,
+          ...data.messages.map((m) => ({
+            role: m.role,
+            text: m.text,
+            showSupportLinks: m.showSupportLinks,
+          })),
+        ]);
+        setChatStage('greeted');
+      })
+      .catch(() => {
+        // Keep default welcome message if history is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionId]);
 
-  const processUserQuery = (rawQuery: string) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const container = messagesContainerRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
+  }, [messages, isOpen, isSending]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 60);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(focusTimer);
+    };
+  }, [isOpen]);
+
+  const canSend = useMemo(() => input.trim().length > 0 && !isSending, [input, isSending]);
+
+  const processUserQuery = async (rawQuery: string) => {
     const trimmed = rawQuery.trim();
-    if (!trimmed) return;
+    if (!trimmed || isSending) return;
 
     const userMessage: ChatMessage = { role: 'user', text: trimmed };
-
-    let botMessage: ChatMessage;
-    const greetedInput = isGreeting(trimmed);
-
-    if (chatStage === 'new' && greetedInput) {
-      botMessage = { role: 'bot', text: buildGreetingReply() };
-      setChatStage('greeted');
-    } else {
-      if (chatStage === 'new') {
-        setChatStage('greeted');
-      }
-
-      const related = isCompanyRelated(trimmed);
-      botMessage = related
-        ? { role: 'bot', text: buildCompanyReply(trimmed) }
-        : {
-            role: 'bot',
-            text: 'I can help with Sapcon details. Try asking like: "featured product specs", "R&D activities", "latest news", "dealer in Mumbai", or "product list".',
-          };
-    }
-
-    setMessages((prev) => [...prev, userMessage, botMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInput('');
+    setIsSending(true);
+    const requestId = ++requestIdRef.current;
+
+    try {
+      const response = await sendChatQuery({
+        message: trimmed,
+        sessionId,
+        stage: chatStage,
+      });
+      if (requestIdRef.current !== requestId) return;
+      if (response.sessionId && response.sessionId !== sessionId) {
+        setSessionId(response.sessionId);
+        try {
+          sessionStorage.setItem(SESSION_STORAGE_KEY, response.sessionId);
+        } catch {
+          // ignore storage errors
+        }
+      }
+      setChatStage(response.stage);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'bot',
+          text: response.reply,
+          showSupportLinks: response.showSupportLinks,
+        },
+      ]);
+    } catch {
+      if (requestIdRef.current !== requestId) return;
+      let botMessage: ChatMessage;
+      const greetedInput = isGreeting(trimmed);
+
+      if (chatStage === 'new' && greetedInput) {
+        botMessage = { role: 'bot', text: buildGreetingReply() };
+        setChatStage('greeted');
+      } else {
+        if (chatStage === 'new') {
+          setChatStage('greeted');
+        }
+        const related = isCompanyRelated(trimmed);
+        botMessage = related
+          ? { role: 'bot', text: buildCompanyReply(trimmed) }
+          : {
+              role: 'bot',
+              text: 'I can help with Sapcon details. Try asking like: "featured product specs", "R&D activities", "latest news", "dealer in Mumbai", or "product list".',
+            };
+      }
+      setMessages((prev) => [...prev, botMessage]);
+    } finally {
+      if (requestIdRef.current === requestId) setIsSending(false);
+    }
   };
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    processUserQuery(input);
+    void processUserQuery(input);
+  };
+
+  const handleResetChat = async () => {
+    requestIdRef.current += 1;
+    setIsSending(false);
+    if (sessionId) {
+      try {
+        await clearChatSession(sessionId);
+      } catch {
+        // ignore network errors on reset
+      }
+    }
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setSessionId(undefined);
+    setChatStage('new');
+    setMessages([WELCOME_MESSAGE]);
   };
 
   return (
     <div className="fixed bottom-5 right-5 z-[120]">
       {isOpen ? (
-        <div className="w-[92vw] max-w-sm rounded-2xl border border-white/15 bg-[#0A0F2C]/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sapcon assistant"
+          className="w-[92vw] max-w-sm rounded-2xl border border-white/15 bg-[#0A0F2C]/95 backdrop-blur-xl shadow-2xl overflow-hidden"
+        >
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#4A6CF7] to-[#06B6D4] flex items-center justify-center">
@@ -659,16 +771,31 @@ export default function CompanyChatbot() {
                 <div className="text-gray-400 text-xs">Company help chatbot</div>
               </div>
             </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="w-8 h-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center"
-              aria-label="Close chatbot"
-            >
-              <X size={16} />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleResetChat}
+                className="w-8 h-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center"
+                aria-label="Reset conversation"
+                title="Reset conversation"
+              >
+                <RotateCcw size={15} />
+              </button>
+              <button
+                onClick={() => setIsOpen(false)}
+                className="w-8 h-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center"
+                aria-label="Close chatbot"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
-          <div className="h-80 overflow-y-auto px-3 py-3 space-y-3">
+          <div
+            ref={messagesContainerRef}
+            aria-live="polite"
+            className="h-80 overflow-y-auto px-3 py-3 space-y-3"
+          >
             {messages.map((message, idx) => (
               <div
                 key={`${message.role}-${idx}`}
@@ -681,7 +808,9 @@ export default function CompanyChatbot() {
                       : 'bg-white/10 text-gray-100 border border-white/10'
                   }`}
                 >
-                  <div>{message.text}</div>
+                  <div>
+                    <div className="whitespace-pre-line">{message.text}</div>
+                  </div>
                   {message.showSupportLinks && (
                     <div className="mt-2 flex flex-col gap-1 text-xs">
                       <a href="tel:+917314855999" className="text-[#8DE3FF] hover:text-white transition-colors">
@@ -695,6 +824,13 @@ export default function CompanyChatbot() {
                 </div>
               </div>
             ))}
+            {isSending && (
+              <div className="flex justify-start">
+                <div className="rounded-xl px-3 py-2 text-xs bg-white/10 text-gray-300 border border-white/10">
+                  Thinking...
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="px-3 pb-2">
@@ -715,9 +851,11 @@ export default function CompanyChatbot() {
 
           <form onSubmit={handleSubmit} className="p-3 border-t border-white/10 flex items-center gap-2">
             <input
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about Sapcon products or support..."
+              aria-label="Message"
               className="flex-1 rounded-xl bg-white/10 border border-white/10 text-white text-sm px-3 py-2.5 outline-none focus:border-[#4A6CF7]"
             />
             <button
@@ -736,6 +874,7 @@ export default function CompanyChatbot() {
           className="whatsapp-glow w-14 h-14 rounded-full text-white shadow-2xl flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg, #4A6CF7, #06B6D4)' }}
           aria-label="Open Sapcon assistant"
+          aria-expanded={isOpen}
         >
           <MessageCircle size={24} />
         </button>

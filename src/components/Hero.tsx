@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ArrowRight, Shield, Award, Cpu } from 'lucide-react';
+import { fetchHero, subscribeToSiteMedia, type HeroDto } from '../lib/api';
 
 const typingPhrases = [
   "Precision-Driven Industrial Solutions",
@@ -19,23 +20,47 @@ export default function Hero() {
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [heroData, setHeroData] = useState<HeroDto | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadHero = () => {
+      fetchHero()
+        .then((data) => {
+          if (active) setHeroData(data);
+        })
+        .catch(() => {
+          if (active) setHeroData(null);
+        });
+    };
+    loadHero();
+    const unsubscribe = subscribeToSiteMedia(loadHero, ['site_content']);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     const currentPhrase = typingPhrases[phraseIndex];
-    const typeSpeed = isDeleting ? 30 : 60;
 
-    const timer = setTimeout(() => {
-      if (!isDeleting && text === currentPhrase) {
-        setTimeout(() => setIsDeleting(true), 2000); // pause at end of phrase
-      } else if (isDeleting && text === '') {
-        setIsDeleting(false);
-        setPhraseIndex((prev) => (prev + 1) % typingPhrases.length);
-      } else {
-        setText(currentPhrase.substring(0, text.length + (isDeleting ? -1 : 1)));
-      }
+    if (!isDeleting && text === currentPhrase) {
+      const pauseTimer = window.setTimeout(() => setIsDeleting(true), 2000);
+      return () => window.clearTimeout(pauseTimer);
+    }
+
+    if (isDeleting && text === '') {
+      setIsDeleting(false);
+      setPhraseIndex((prev) => (prev + 1) % typingPhrases.length);
+      return;
+    }
+
+    const typeSpeed = isDeleting ? 30 : 60;
+    const timer = window.setTimeout(() => {
+      setText(currentPhrase.substring(0, text.length + (isDeleting ? -1 : 1)));
     }, typeSpeed);
 
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [text, isDeleting, phraseIndex]);
 
   useEffect(() => {
@@ -45,8 +70,16 @@ export default function Hero() {
   return (
     <>
       <section
-        className="relative min-h-screen flex items-center justify-center overflow-hidden"
-        style={{ backgroundImage: "url('https://user47455.na.imgto.link/public/20261027/2316e87ff8afe0bb75ad1d62-hero.avif')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+        className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#050B1F]"
+        style={
+          heroData?.backgroundImage
+            ? {
+                backgroundImage: `url('${heroData.backgroundImage}')`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : undefined
+        }
       >
         {/* Lighter overlay so background stays visible while text remains readable */}
         <div
@@ -109,14 +142,20 @@ export default function Hero() {
                     >
                       {/* Logo Container */}
                       <div className="w-44 h-44 sm:w-52 sm:h-52 md:w-72 md:h-72 rounded-full bg-white flex items-center justify-center overflow-hidden relative z-10">
-                        <img
-                          src="https://user47455.na.imgto.link/public/20261027/7cc44ed2e97e4eadace5ea2e-logo.avif"
-                          alt="Sapcon Logo"
-                          className="w-full h-full object-contain scale-[1.15]"
-                          width="288"
-                          height="288"
-                          fetchPriority="high"
-                        />
+                        {heroData?.logoImage ? (
+                          <img
+                            src={heroData.logoImage}
+                            alt="Sapcon Logo"
+                            className="w-full h-full object-contain scale-[1.15]"
+                            width="288"
+                            height="288"
+                            fetchPriority="high"
+                          />
+                        ) : (
+                          <span className="text-[#050B1F] font-extrabold text-2xl sm:text-3xl tracking-tight">
+                            SAPCON
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -127,7 +166,7 @@ export default function Hero() {
               <div className="w-full lg:w-auto max-w-xl lg:text-left text-center order-2 lg:order-1 bg-black/20 backdrop-blur-[1px] rounded-2xl p-4 sm:p-5">
                 <div className="w-fit bg-white/10 border border-white/40 backdrop-blur-sm flex items-center px-4 py-2 rounded-full shadow-sm mb-5 fade-left lg:mx-0 mx-auto">
                   <span className="text-white text-xs font-semibold tracking-wider uppercase">
-                    Industrial Intelligence
+                    {heroData?.badge || 'Industrial Intelligence'}
                   </span>
                 </div>
 

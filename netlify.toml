@@ -3,6 +3,16 @@
   publish = "dist"
 
 [[redirects]]
+  from = "/media/*"
+  to = "https://xtqjosfperieuzmmbmdy.supabase.co/storage/v1/object/public/sapcon-media/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/_api/*"
+  to = "https://xtqjosfperieuzmmbmdy.supabase.co/:splat"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

@@ -1,4 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Microscope, FlaskConical, ChevronRight, ShieldCheck } from 'lucide-react';
+import { fetchRnD } from '../lib/api';
+
+const iconByHighlightKey: Record<string, typeof Microscope> = {
+  lab: Microscope,
+  investment: FlaskConical,
+  cert: ShieldCheck,
+};
 
 const timeline = [
   {
@@ -34,6 +42,35 @@ const highlights = [
 ];
 
 export default function RnD() {
+  const [highlightList, setHighlightList] = useState(highlights);
+  const [milestoneList, setMilestoneList] = useState(timeline);
+
+  useEffect(() => {
+    let active = true;
+    fetchRnD()
+      .then((data) => {
+        if (!active) return;
+        if (data.highlights?.length) {
+          setHighlightList(
+            data.highlights.map((h) => ({
+              icon: iconByHighlightKey[h.key] ?? Microscope,
+              label: h.label,
+              value: h.value,
+            })),
+          );
+        }
+        if (data.milestones?.length) {
+          setMilestoneList(data.milestones);
+        }
+      })
+      .catch(() => {
+        // Keep fallback static R&D content if API is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section id="rnd" className="relative ambient-bg py-20 lg:py-28 overflow-hidden">
 
@@ -62,7 +99,7 @@ export default function RnD() {
 
             {/* Highlight cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {highlights.map(({ icon: Icon, label, value }) => (
+              {highlightList.map(({ icon: Icon, label, value }) => (
                 <div
                   key={label}
                   className="glass-light rounded-2xl p-5 border border-white/60 shadow-sm"
@@ -115,7 +152,7 @@ export default function RnD() {
             />
 
             <div className="space-y-6">
-              {timeline.map((item, i) => (
+              {milestoneList.map((item, i) => (
                 <div
                   key={item.year}
                   className="group relative flex gap-6 items-start fade-up"

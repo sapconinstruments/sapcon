@@ -1,12 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { fetchClients, subscribeToSiteMedia, type ClientDto } from '../lib/api';
 
-interface Client {
-  id: number;
-  name: string;
-  category: string;
-  logoUrl?: string;
-}
+type Client = ClientDto;
 
 const splitIntoRows = (items: Client[], rowCount: number): Client[][] => {
   const rows: Client[][] = Array.from({ length: rowCount }, () => []);
@@ -18,208 +14,6 @@ const splitIntoRows = (items: Client[], rowCount: number): Client[][] => {
   return rows;
 };
 
-const logoFileById: Record<number, string> = {
-  1: '1.png',
-  2: '2.jpg',
-  3: '3.jpg',
-  4: '4.jpg',
-  5: '5.webp',
-  6: '6.jpg',
-  7: '7.jpg',
-  8: '8.png',
-  9: '9.jpg',
-  10: '10.jpg',
-  11: '11.png',
-  12: '12.jpg',
-  13: '13.jpg',
-  14: '14.png',
-  15: '15.jpg',
-  16: '16.webp',
-  17: '17.png',
-  18: '18.webp',
-  19: '19.png',
-  20: '20.jpg',
-  21: '21.jpg',
-  22: '22.jpg',
-  23: '23.jpg',
-  24: '24.jpg',
-  25: '25.png',
-  26: '26.png',
-  27: '27.jpg',
-  28: '28.jpg',
-  29: '29.png',
-  30: '30.png',
-  31: '31.jpg',
-  32: '32.png',
-  33: '33.webp',
-  34: '34.jpg',
-  35: '35.jpg',
-  36: '36.jpg',
-  37: '37.jpg',
-  38: '38.jpg',
-  39: '39.jpg',
-  40: '40.jpg',
-  41: '41.png',
-  42: '42.png',
-  43: '43.png',
-  44: '44.png',
-  45: '45.jpg',
-  46: '46.png',
-  47: '47.jpg',
-  48: '48.png',
-  49: '49.png',
-  50: '50.webp',
-  51: '51.png',
-  52: '52.png',
-  53: '53.png',
-  54: '54.jpg',
-  55: '55.jpg',
-  56: '56.jpg',
-  57: '57.png',
-  58: '58.jpg',
-  59: '59.jpg',
-  60: '60.png',
-  61: '61.png',
-  62: '62.png',
-  63: '63.png',
-  64: '64.png',
-  65: '65.png',
-  66: '66.png',
-  67: '67.jpg',
-  68: '68.jpg',
-  69: '69.png',
-  70: '70.jpg',
-  71: '71.jpg',
-  72: '72.png',
-  73: '73.jpg',
-  74: '74.png',
-  75: '75.jpg',
-  76: '76.webp',
-  77: '77.jpg',
-  78: '78.png',
-  79: '79.png',
-  80: '80.avif',
-};
-
-const getClientLogoUrl = (id: number, fallbackUrl?: string): string | undefined => {
-  const localFile = logoFileById[id];
-  if (localFile) {
-    return `/logos/${localFile}`;
-  }
-  return fallbackUrl;
-};
-
-const knownClients: Record<number, { name: string; category: string }> = {
-  1: { name: 'Aarti Industries', category: 'Chemicals & Fertilizers' },
-  2: { name: 'Alfa Laval', category: 'Engineering & EPC' },
-  3: { name: 'Ambuja Cement', category: 'Cement & Building Materials' },
-  4: { name: 'ArcelorMittal', category: 'Steel Industry' },
-  5: { name: 'Astral Pipes', category: 'Manufacturing & Industrial' },
-  6: { name: 'Vedanta & BALCO', category: 'Mining & Metals' },
-  7: { name: 'Brahmaputra Cracker', category: 'Chemicals & Fertilizers' },
-  8: { name: 'BARC', category: 'Government & Defense' },
-  9: { name: 'BHEL', category: 'Government & Defense' },
-  10: { name: 'Bunge', category: 'Agriculture & FMCG' },
-  11: { name: 'NMDC', category: 'Mining & Metals' },
-  12: { name: 'NALCO', category: 'Mining & Metals' },
-  13: { name: 'MEIL', category: 'Engineering & EPC' },
-  14: { name: 'Cipla', category: 'Pharmaceuticals & Healthcare' },
-  15: { name: 'Nagarjuna Group', category: 'Manufacturing & Industrial' },
-  16: { name: 'Dabur', category: 'Agriculture & FMCG' },
-  17: { name: 'Dalmia Bharat', category: 'Cement & Building Materials' },
-  18: { name: 'CCI', category: 'Cement & Building Materials' },
-  19: { name: 'Deepak Group', category: 'Chemicals & Fertilizers' },
-  20: { name: 'Desmet Ballestra', category: 'Engineering & EPC' },
-  21: { name: 'Asian Paints', category: 'Paints & Coatings' },
-  22: { name: 'Berger Paints', category: 'Paints & Coatings' },
-  23: { name: 'HEG Limited', category: 'Manufacturing & Industrial' },
-  24: { name: 'GE Power India Limited', category: 'Power & Energy' },
-  25: { name: 'Gharda Chemicals Limited', category: 'Chemicals & Fertilizers' },
-  26: { name: 'Tata Steel', category: 'Steel Industry' },
-  27: { name: 'Gulbrandsen', category: 'Chemicals & Fertilizers' },
-  28: { name: 'IFFCO', category: 'Chemicals & Fertilizers' },
-  29: { name: 'Wonder Cement', category: 'Cement & Building Materials' },
-  30: { name: 'Adani Cement', category: 'Cement & Building Materials' },
-  31: { name: 'ICAM', category: 'Engineering & EPC' },
-  32: { name: 'CAS', category: 'Engineering & EPC' },
-  33: { name: 'Indian Air Force', category: 'Government & Defense' },
-  34: { name: 'Indexel Engineering', category: 'Engineering & EPC' },
-  35: { name: 'SUEZ', category: 'Water & Environment' },
-  36: { name: 'Adani Wilmar', category: 'Agriculture & FMCG' },
-  37: { name: 'Jindal Steel', category: 'Steel Industry' },
-  38: { name: 'JSW Steel', category: 'Steel Industry' },
-  39: { name: 'Jubilant Biosys', category: 'Pharmaceuticals & Healthcare' },
-  40: { name: 'Kansai Nerolac Paints', category: 'Paints & Coatings' },
-  41: { name: 'Bühler Group', category: 'Engineering & EPC' },
-  42: { name: 'DCW Limited', category: 'Chemicals & Fertilizers' },
-  43: { name: 'Engineering Projects (India)', category: 'Engineering & EPC' },
-  44: { name: 'ABEPL', category: 'Infrastructure & Construction' },
-  45: { name: 'Adaptive Engineering', category: 'Engineering & EPC' },
-  46: { name: 'Neoplast', category: 'Manufacturing & Industrial' },
-  47: { name: 'Bhushan Power & Steel', category: 'Steel Industry' },
-  48: { name: 'BEML', category: 'Government & Defense' },
-  49: { name: 'NTPC Limited', category: 'Power & Energy' },
-  50: { name: 'Encore', category: 'Engineering & EPC' },
-  51: { name: 'MOIL Limited', category: 'Mining & Metals' },
-  52: { name: 'NCC Limited', category: 'Infrastructure & Construction' },
-  53: { name: 'NTPC', category: 'Power & Energy' },
-  54: { name: 'PI Industries', category: 'Chemicals & Fertilizers' },
-  55: { name: 'Adani Power', category: 'Power & Energy' },
-  56: { name: 'L&T', category: 'Engineering & EPC' },
-  57: { name: 'Praj Industries', category: 'Engineering & EPC' },
-  58: { name: 'Rallis India Limited', category: 'Chemicals & Fertilizers' },
-  59: { name: 'SAIL', category: 'Steel Industry' },
-  60: { name: 'Shri Ram Fibres Limited', category: 'Chemicals & Fertilizers' },
-  61: { name: 'GVPR Engineers Limited', category: 'Engineering & EPC' },
-  62: { name: 'SUEZ', category: 'Water & Environment' },
-  63: { name: 'TANGEDCO', category: 'Power & Energy' },
-  64: { name: 'Thermax', category: 'Engineering & EPC' },
-  65: { name: 'thyssenkrupp', category: 'Engineering & EPC' },
-  66: { name: 'TSGENCO', category: 'Power & Energy' },
-  67: { name: 'UltraTech Cement', category: 'Cement & Building Materials' },
-  68: { name: 'United Breweries Limited', category: 'Agriculture & FMCG' },
-  69: { name: 'UPL Limited', category: 'Chemicals & Fertilizers' },
-  70: { name: 'VACman Environmental Solutions', category: 'Engineering & EPC' },
-  71: { name: 'VPRPL', category: 'Engineering & EPC' },
-  72: { name: 'WABAG', category: 'Water & Environment' },
-  73: { name: 'Pidilite Industries', category: 'Chemicals & Fertilizers' },
-  74: { name: 'WBPDCL', category: 'Power & Energy' },
-  75: { name: 'Sun Pharma', category: 'Pharmaceuticals & Healthcare' },
-  76: { name: 'Xperion Automation', category: 'Engineering & EPC' },
-  77: { name: 'Zydus Lifesciences', category: 'Pharmaceuticals & Healthcare' },
-  78: { name: 'Grasim Industries', category: 'Cement & Building Materials' },
-  79: { name: 'Aditya Birla Group', category: 'Conglomerate / Group' },
-  80: { name: 'SCCL', category: 'Mining & Metals' }
-};
-
-const categoriesList = [
-  'Chemicals & Fertilizers',
-  'Cement & Building Materials',
-  'Mining & Metals',
-  'Steel Industry',
-  'Engineering & EPC',
-  'Power & Energy',
-  'Government & Defense',
-  'Agriculture & FMCG',
-  'Pharmaceuticals & Healthcare',
-  'Paints & Coatings',
-  'Water & Environment',
-  'Infrastructure & Construction',
-  'Manufacturing & Industrial',
-  'Conglomerate / Group'
-];
-
-const allClients: Client[] = Object.keys(logoFileById).map((idStr) => {
-  const id = Number(idStr);
-  const known = knownClients[id];
-  return {
-    id,
-    name: known ? known.name : `Partner ${id}`,
-    category: known ? known.category : categoriesList[id % categoriesList.length],
-  };
-});
-const clientRows = splitIntoRows(allClients, 3);
-
 const getInitials = (name: string): string =>
   name
     .split(/\s+/)
@@ -228,46 +22,34 @@ const getInitials = (name: string): string =>
     .map((part) => part[0]?.toUpperCase() || '')
     .join('');
 
-const getGeneratedLogoUrl = (name: string): string =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1f52"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700" fill="#e6f0ff">${getInitials(name)}</text></svg>`,
-  )}`;
-
 interface ClientItemProps {
-  id: number;
   name: string;
   logoUrl?: string;
 }
 
-const ClientItem: React.FC<ClientItemProps> = ({ id, name, logoUrl }) => {
-  const resolvedLogoUrl = getClientLogoUrl(id, logoUrl);
-  const fallbackLogoUrl = getGeneratedLogoUrl(name);
-  const [imgSrc, setImgSrc] = useState(
-    resolvedLogoUrl && !resolvedLogoUrl.includes('temp-logo-link.example.com')
-      ? resolvedLogoUrl
-      : fallbackLogoUrl,
-  );
+const ClientItem: React.FC<ClientItemProps> = ({ name, logoUrl }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [logoUrl]);
+
+  const showImg = Boolean(logoUrl && !imgFailed && !logoUrl.includes('temp-logo-link.example.com'));
 
   return (
     <div className="flex-shrink-0 group">
       <div className="px-6 py-3 md:py-4 rounded-2xl bg-[#0a1638]/65 backdrop-blur-md border border-blue-400/20 hover:bg-[#132b68]/70 hover:border-blue-300/40 transition-all duration-300 cursor-pointer hover:scale-105 shadow-lg hover:shadow-xl hover:shadow-blue-900/40">
         <div className="flex items-center gap-4 whitespace-nowrap">
-          {imgSrc ? (
+          {showImg ? (
             <img
-              src={imgSrc}
+              src={logoUrl}
               alt={`${name} logo`}
               loading="lazy"
               decoding="async"
               width="64"
               height="64"
               className="h-14 w-14 md:h-16 md:w-16 rounded-2xl object-contain bg-white p-1.5"
-              onError={() => {
-                if (imgSrc !== fallbackLogoUrl) {
-                  setImgSrc(fallbackLogoUrl);
-                } else {
-                  setImgSrc('');
-                }
-              }}
+              onError={() => setImgFailed(true)}
             />
           ) : (
             <span
@@ -289,7 +71,7 @@ const ClientItem: React.FC<ClientItemProps> = ({ id, name, logoUrl }) => {
 };
 
 interface ScrollingRowProps {
-  clients: typeof allClients;
+  clients: Client[];
   speed: 'slow' | 'normal' | 'fast';
 }
 
@@ -344,7 +126,6 @@ const ScrollingRow: React.FC<ScrollingRowProps> = ({ clients, speed }) => {
           {marqueeClients.map((client, index) => (
             <ClientItem
               key={`${client.id}-marquee-${index}`}
-              id={client.id}
               name={client.name}
               logoUrl={client.logoUrl}
             />
@@ -362,30 +143,25 @@ interface ClientsModalPanelProps {
 }
 
 interface ClientLogoProps {
-  id: number;
   name: string;
   logoUrl?: string;
 }
 
-const ClientLogo: React.FC<ClientLogoProps> = ({ id, name, logoUrl }) => {
-  const resolvedLogoUrl = getClientLogoUrl(id, logoUrl);
-  const fallbackLogoUrl = getGeneratedLogoUrl(name);
-  const [imgSrc, setImgSrc] = useState(resolvedLogoUrl ?? fallbackLogoUrl);
+const ClientLogo: React.FC<ClientLogoProps> = ({ name, logoUrl }) => {
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (imgSrc) {
+  useEffect(() => {
+    setImgFailed(false);
+  }, [logoUrl]);
+
+  if (logoUrl && !imgFailed && !logoUrl.includes('temp-logo-link.example.com')) {
     return (
       <img
-        src={imgSrc}
+        src={logoUrl}
         alt={`${name} logo`}
         loading="lazy"
         className="h-20 w-full max-w-[112px] md:h-24 md:max-w-[128px] mb-3 rounded-2xl object-contain bg-white px-3 py-2 shadow-sm"
-        onError={() => {
-          if (imgSrc !== fallbackLogoUrl) {
-            setImgSrc(fallbackLogoUrl);
-          } else {
-            setImgSrc('');
-          }
-        }}
+        onError={() => setImgFailed(true)}
       />
     );
   }
@@ -518,7 +294,6 @@ const ClientsModalPanel: React.FC<ClientsModalPanelProps> = ({ isOpen, onClose, 
                   >
                     <div className="p-4 sm:p-5 rounded-2xl bg-slate-800/30 backdrop-blur-sm border border-blue-500/20 hover:bg-blue-500/10 hover:border-blue-400/40 transition-all duration-300 cursor-pointer hover:scale-[1.03] min-h-[220px] h-full flex flex-col items-center justify-start text-center group-hover:shadow-lg group-hover:shadow-blue-500/20">
                       <ClientLogo
-                        id={client.id}
                         name={client.name}
                         logoUrl={client.logoUrl}
                       />
@@ -546,6 +321,32 @@ const ClientsModalPanel: React.FC<ClientsModalPanelProps> = ({ isOpen, onClose, 
 
 const Clients: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [clientsList, setClientsList] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadClients = () => {
+      fetchClients()
+        .then((data) => {
+          if (active) setClientsList(data.clients ?? []);
+        })
+        .catch(() => {
+          if (active) setClientsList([]);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    loadClients();
+    const unsubscribe = subscribeToSiteMedia(loadClients, ['clients']);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const dynamicRows = useMemo(() => splitIntoRows(clientsList, 3), [clientsList]);
 
   return (
     <section className="relative left-1/2 right-1/2 w-screen -translate-x-1/2 py-16 overflow-hidden bg-[#050b1f]">
@@ -570,22 +371,28 @@ const Clients: React.FC = () => {
         </div>
 
         {/* Scrolling Rows */}
-        <div className="mb-8 w-full">
-          {/* Row 1 - always visible */}
-          <div className="relative">
-            <ScrollingRow clients={clientRows[0]} speed="normal" />
-          </div>
+        {clientsList.length > 0 ? (
+          <div className="mb-8 w-full">
+            {/* Row 1 - always visible */}
+            <div className="relative">
+              <ScrollingRow clients={dynamicRows[0] ?? []} speed="normal" />
+            </div>
 
-          {/* Row 2 - hidden on very small screens */}
-          <div className="relative hidden sm:block">
-            <ScrollingRow clients={clientRows[1]} speed="slow" />
-          </div>
+            {/* Row 2 - hidden on very small screens */}
+            <div className="relative hidden sm:block">
+              <ScrollingRow clients={dynamicRows[1] ?? []} speed="slow" />
+            </div>
 
-          {/* Row 3 - desktop only */}
-          <div className="relative hidden lg:block">
-            <ScrollingRow clients={clientRows[2]} speed="fast" />
+            {/* Row 3 - desktop only */}
+            <div className="relative hidden lg:block">
+              <ScrollingRow clients={dynamicRows[2] ?? []} speed="fast" />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="text-center py-8 text-sm text-blue-200/60">
+            {loading ? 'Loading client logos...' : 'No client logos available.'}
+          </div>
+        )}
 
         {/* CTA Button */}
         <div className="flex justify-center mt-8">
@@ -605,7 +412,7 @@ const Clients: React.FC = () => {
       <ClientsModalPanel
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        clients={allClients}
+        clients={clientsList}
       />
     </section>
   );

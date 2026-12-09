@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Send, Phone, Mail, MapPin, CheckCircle2, Linkedin, Facebook, Youtube } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Send, Phone, Mail, MapPin, CheckCircle2, Linkedin, Facebook, Youtube, AlertCircle } from 'lucide-react';
+import { ApiValidationError, submitLead } from '../lib/api';
+import { PREFILL_STORAGE_KEY } from '../lib/navigation';
 
 const contactInfo = [
   { icon: Phone, label: 'Phone', value: '+91-731-4855999' },
@@ -13,31 +15,74 @@ export default function LeadForm() {
     name: '', email: '', phone: '', message: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [referenceId, setReferenceId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const applyPrefill = (productName?: string, itemCode?: string) => {
+      if (!productName) return;
+      setSubmitted(false);
+      setFormData((prev) => ({
+        ...prev,
+        message: `Enquiry for ${productName}${itemCode ? ` (Item Code: ${itemCode})` : ''}. Please share pricing and technical details.`,
+      }));
+    };
+
+    try {
+      const saved = sessionStorage.getItem(PREFILL_STORAGE_KEY);
+      if (saved) {
+        sessionStorage.removeItem(PREFILL_STORAGE_KEY);
+        const parsed = JSON.parse(saved) as { productName?: string; itemCode?: string };
+        applyPrefill(parsed.productName, parsed.itemCode);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const onPrefill = (event: Event) => {
+      const custom = event as CustomEvent<{ productName?: string; itemCode?: string }>;
+      applyPrefill(custom.detail?.productName, custom.detail?.itemCode);
+      try {
+        sessionStorage.removeItem(PREFILL_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener('sapcon:prefill-enquiry', onPrefill);
+    return () => window.removeEventListener('sapcon:prefill-enquiry', onPrefill);
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors(prev => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+    if (errorMsg) setErrorMsg(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMsg(null);
+    setFieldErrors({});
     try {
-      const response = await fetch("https://formspree.io/f/xwvykygw", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify(formData)
-      });
-      if (response.ok) {
-        setSubmitted(true);
-      } else {
-        console.error("Form submission failed");
-      }
+      const result = await submitLead({ ...formData, source: 'website-contact-form' });
+      setReferenceId(result.lead.referenceId);
+      setSubmitted(true);
     } catch (error) {
-      console.error("Error submitting form:", error);
+      if (error instanceof ApiValidationError) {
+        setFieldErrors(error.fields);
+        setErrorMsg('Please check the highlighted fields below.');
+      } else {
+        setErrorMsg(error instanceof Error ? error.message : 'Unable to send your message right now. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -157,8 +202,13 @@ export default function LeadForm() {
                   <p className="text-gray-400 max-w-sm">
                     Thank you for reaching out. Our team will contact you within 24 business hours.
                   </p>
+                  {referenceId && (
+                    <div className="mt-3 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-[#06B6D4] font-mono">
+                      Reference ID: {referenceId}
+                    </div>
+                  )}
                   <button
-                    onClick={() => { setSubmitted(false); setFormData({ name: '', email: '', phone: '', message: '' }); }}
+                    onClick={() => { setSubmitted(false); setReferenceId(null); setFormData({ name: '', email: '', phone: '', message: '' }); }}
                     className="mt-6 text-[#4A6CF7] text-sm font-medium hover:text-[#06B6D4] transition-colors"
                   >
                     Send another message
@@ -178,6 +228,7 @@ export default function LeadForm() {
                         placeholder="Your Name"
                         className="dark-input w-full rounded-xl px-4 py-3 text-sm"
                       />
+                      {fieldErrors.name && <p className="mt-1 text-xs text-red-400">{fieldErrors.name}</p>}
                     </div>
                     <div>
                       <label className="block text-gray-400 text-xs uppercase tracking-wider mb-2">Phone Number *</label>
@@ -190,6 +241,7 @@ export default function LeadForm() {
                         placeholder="Your Number"
                         className="dark-input w-full rounded-xl px-4 py-3 text-sm"
                       />
+                      {fieldErrors.phone && <p className="mt-1 text-xs text-red-400">{fieldErrors.phone}</p>}
                     </div>
                   </div>
 
@@ -204,6 +256,7 @@ export default function LeadForm() {
                       placeholder="Your Email"
                       className="dark-input w-full rounded-xl px-4 py-3 text-sm"
                     />
+                    {fieldErrors.email && <p className="mt-1 text-xs text-red-400">{fieldErrors.email}</p>}
                   </div>
 
                   <div className="mb-6">
@@ -217,7 +270,15 @@ export default function LeadForm() {
                       placeholder="Your Message"
                       className="dark-input w-full rounded-xl px-4 py-3 text-sm resize-none"
                     />
+                    {fieldErrors.message && <p className="mt-1 text-xs text-red-400">{fieldErrors.message}</p>}
                   </div>
+
+                  {errorMsg && (
+                    <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+                      <AlertCircle size={15} className="flex-shrink-0" />
+                      <span>{errorMsg}</span>
+                    </div>
+                  )}
 
                   <button
                     type="submit"

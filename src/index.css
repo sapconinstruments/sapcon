@@ -14,6 +14,10 @@
 
 * { scroll-behavior: smooth; }
 
+html {
+  scroll-padding-top: 6rem;
+}
+
 body {
   font-family: 'Inter', sans-serif;
   background-color: var(--bg-base);
@@ -216,11 +220,19 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* SCROLLBAR */
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: #F5F7FA; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #050B1F; }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(#4A6CF7, #06B6D4);
   border-radius: 3px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* COUNTER ANIMATION */

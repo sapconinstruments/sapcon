@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Beer, Factory, FlaskConical, Droplets, Sprout, ShoppingBag, Flame, Fuel, Wheat, Shirt, Package, Pill, Tractor, Anvil, Leaf, Waves, ArrowRight, X } from 'lucide-react';
+import { fetchIndustries } from '../lib/api';
 
 const industries = [
   {
@@ -117,8 +118,31 @@ const industries = [
   },
 ];
 
+const iconByIndustryName = Object.fromEntries(industries.map((item) => [item.name, item.icon]));
+
 export default function Industries() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [industryList, setIndustryList] = useState(industries);
+
+  useEffect(() => {
+    let active = true;
+    fetchIndustries()
+      .then((data) => {
+        if (!active || !data.industries.length) return;
+        setIndustryList(
+          data.industries.map((item) => ({
+            ...item,
+            icon: iconByIndustryName[item.name] ?? Factory,
+          })),
+        );
+      })
+      .catch(() => {
+        // Keep fallback static list if API is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>
@@ -146,7 +170,7 @@ export default function Industries() {
 
           {/* Cards grid */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
-            {industries.slice(0, 3).map((industry, i) => {
+            {industryList.slice(0, 3).map((industry, i) => {
               const Icon = industry.icon;
               return (
                 <div key={industry.name} className="fade-up" style={{ transitionDelay: `${i * 0.06}s` }}>
@@ -241,7 +265,7 @@ export default function Industries() {
                 </h2>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                  {industries.map((industry) => {
+                  {industryList.map((industry) => {
                     const Icon = industry.icon;
                     return (
                       <a

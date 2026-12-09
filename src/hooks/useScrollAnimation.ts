@@ -1,23 +1,52 @@
 import { useEffect, useRef } from 'react';
 
-export function useScrollAnimation() {
+export function useScrollAnimation(trigger?: unknown) {
   useEffect(() => {
+    const selector = '.fade-up, .fade-left, .fade-right';
+    const observed = new WeakSet<Element>();
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' }
     );
 
-    const elements = document.querySelectorAll('.fade-up, .fade-left, .fade-right');
-    elements.forEach((el) => observer.observe(el));
+    const register = (el: Element) => {
+      if (observed.has(el)) return;
+      observed.add(el);
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        el.classList.add('visible');
+        return;
+      }
+      observer.observe(el);
+    };
 
-    return () => observer.disconnect();
-  }, []);
+    document.querySelectorAll(selector).forEach(register);
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        m.addedNodes.forEach((node) => {
+          if (!(node instanceof Element)) return;
+          if (node.matches(selector)) register(node);
+          node.querySelectorAll(selector).forEach(register);
+        });
+      }
+    });
+
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      mutationObserver.disconnect();
+      observer.disconnect();
+    };
+  }, [trigger]);
 }
 
 export function useCounterAnimation(targetValue: number, isVisible: boolean) {

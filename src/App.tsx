@@ -10,6 +10,10 @@ import Gallery from './components/Gallery';
 import Clients from './components/Clients';
 import LeadForm from './components/LeadForm';
 import CompanyChatbot from './components/CompanyChatbot';
+import Navbar from './components/Navbar';
+import ProductsCatalogPage from './components/ProductsCatalogPage';
+import ProductDetailPage from './components/ProductDetailPage';
+import { parseAppRoute, type AppRoute } from './lib/navigation';
 import { useScrollAnimation } from './hooks/useScrollAnimation';
 
 function CursorGlow() {
@@ -63,25 +67,51 @@ function ScrollProgress() {
   );
 }
 
+const ADMIN_RAW = (import.meta.env.VITE_ADMIN_URL as string | undefined)?.trim() || '';
+const ADMIN_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/i.test(ADMIN_RAW);
+const ADMIN_PANEL_URL = import.meta.env.DEV || !ADMIN_IS_LOCAL ? ADMIN_RAW : '';
+
 export default function App() {
-  useScrollAnimation();
+  const [route, setRoute] = useState<AppRoute>(() => parseAppRoute());
+  useScrollAnimation(route.page);
+
+  useEffect(() => {
+    const syncRoute = () => setRoute(parseAppRoute());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('sapcon:navigate', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('sapcon:navigate', syncRoute);
+    };
+  }, []);
 
   return (
     <>
       <CursorGlow />
       <ScrollProgress />
-      <main>
-        <Hero />
-        <Stats />
-        <FeaturedProduct />
-        <Industries />
-        <RnD />
-        <About />
-        <Gallery />
-        <Clients />
-        <Team />
-        <LeadForm />
-      </main>
+      {route.page === 'home' && <Navbar />}
+      {route.page === 'products' ? (
+        <ProductsCatalogPage
+          initialApplication={route.application}
+          initialSegment={route.segment}
+          initialSensing={route.sensing}
+        />
+      ) : route.page === 'product' ? (
+        <ProductDetailPage code={route.code} />
+      ) : (
+        <main>
+          <Hero />
+          <Stats />
+          <FeaturedProduct />
+          <Industries />
+          <RnD />
+          <About />
+          <Gallery />
+          <Clients />
+          <Team />
+          <LeadForm />
+        </main>
+      )}
       <footer className="w-full bg-[#050B1F] py-8 px-6 border-t border-white/5">
         <div className="max-w-4xl mx-auto text-center">
           <div className="text-gray-400 font-semibold text-sm mb-3">
@@ -90,6 +120,18 @@ export default function App() {
           <div className="text-gray-600 text-xs leading-relaxed max-w-3xl mx-auto">
             All rights reserved. Except as permitted by the copyright law applicable to you, you may not reproduce or communicate any of the content on this website, including files downloadable from this website, without the permission of the copyright owner.
           </div>
+          {ADMIN_PANEL_URL && (
+            <div className="mt-4">
+              <a
+                href={ADMIN_PANEL_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-gray-500 hover:text-[#06B6D4] transition-colors underline underline-offset-4"
+              >
+                Admin Portal
+              </a>
+            </div>
+          )}
         </div>
       </footer>
       <CompanyChatbot />
