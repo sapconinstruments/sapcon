@@ -65,33 +65,65 @@ export function FullSiteSkeleton({ visible }: { visible: boolean }) {
     <div
       aria-busy="true"
       aria-label="Loading Sapcon Instruments website"
-      className={`fixed inset-0 z-[95] bg-[#050B1F] overflow-hidden transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[95] ambient-bg-dark overflow-hidden transition-opacity duration-300 ${
         visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-6 lg:px-10 pt-14 sm:pt-20 pb-12 space-y-14">
+      {/* Subtle Hero radial atmosphere */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-[#050B1F]/70 pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute top-[10%] right-[12%] w-[420px] h-[420px] rounded-full pointer-events-none opacity-45"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(125,211,252,0.35) 0%, rgba(74,108,247,0.18) 45%, transparent 72%)',
+          filter: 'blur(42px)',
+        }}
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-10 pt-14 sm:pt-20 pb-12 space-y-14">
         {/* Hero 2-Column Skeleton */}
         <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
-          <div className="w-full max-w-xl space-y-5 order-2 lg:order-1">
-            <div className="h-7 w-44 rounded-full skeleton-shimmer border border-white/10" />
+          <div className="w-full max-w-xl space-y-5 order-2 lg:order-1 bg-black/25 backdrop-blur-sm border border-white/10 rounded-2xl p-5 sm:p-6">
+            <div className="h-7 w-44 rounded-full bg-white/10 border border-white/30 skeleton-shimmer" />
             <div className="space-y-3">
-              <div className="h-14 sm:h-16 w-4/5 rounded-2xl skeleton-shimmer" />
-              <div className="h-12 sm:h-14 w-3/5 rounded-2xl skeleton-shimmer" />
+              <div className="h-14 sm:h-16 w-4/5 rounded-2xl bg-white/15 skeleton-shimmer" />
+              <div className="h-12 sm:h-14 w-3/5 rounded-2xl skeleton-shimmer-accent" />
             </div>
             <div className="h-7 w-3/4 rounded-xl skeleton-shimmer" />
             <div className="pt-2">
-              <div className="h-12 w-48 rounded-xl skeleton-shimmer border border-[#4A6CF7]/30" />
+              <div className="h-12 w-48 rounded-xl skeleton-shimmer-accent shadow-xl border border-[#06B6D4]/40" />
             </div>
             <div className="flex flex-wrap gap-3 pt-1">
-              <div className="h-8 w-28 rounded-full skeleton-shimmer" />
-              <div className="h-8 w-28 rounded-full skeleton-shimmer" />
-              <div className="h-8 w-24 rounded-full skeleton-shimmer" />
+              <div className="h-8 w-28 rounded-full bg-white/10 border border-white/30 skeleton-shimmer" />
+              <div className="h-8 w-28 rounded-full bg-white/10 border border-white/30 skeleton-shimmer" />
+              <div className="h-8 w-24 rounded-full bg-white/10 border border-white/30 skeleton-shimmer" />
             </div>
           </div>
 
+          {/* Right: Hero Triple Glowing Ring Logo Skeleton */}
           <div className="order-1 lg:order-2 flex-shrink-0">
-            <div className="w-48 h-48 sm:w-56 sm:h-56 md:w-72 md:h-72 rounded-full p-3 border-2 border-[#06B6D4]/30 bg-[#0A0F2C] flex items-center justify-center">
-              <div className="w-full h-full rounded-full skeleton-shimmer border border-white/10" />
+            <div
+              className="rounded-full p-[3px]"
+              style={{
+                background: 'linear-gradient(135deg, #06B6D4 0%, #a855f7 50%, #ec4899 100%)',
+                boxShadow: '0 0 30px rgba(236, 72, 153, 0.3), 0 0 30px rgba(6, 182, 212, 0.35)',
+              }}
+            >
+              <div className="rounded-full p-3 md:p-4 bg-[#0A0F2C]">
+                <div
+                  className="rounded-full p-[3px]"
+                  style={{
+                    background: '#06B6D4',
+                    boxShadow: '0 0 15px rgba(6, 182, 212, 0.5)',
+                  }}
+                >
+                  <div className="w-44 h-44 sm:w-52 sm:h-52 md:w-72 md:h-72 rounded-full bg-[#0D1840] skeleton-shimmer" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -101,25 +133,28 @@ export function FullSiteSkeleton({ visible }: { visible: boolean }) {
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="rounded-2xl border border-white/10 bg-[#0A0F2C]/80 p-5 space-y-3"
+              className="rounded-2xl border border-[#4A6CF7]/25 bg-[#0A0F2C]/85 p-5 space-y-3 shadow-lg"
             >
-              <div className="h-8 w-20 rounded-lg skeleton-shimmer" />
+              <div className="h-8 w-20 rounded-lg skeleton-shimmer-accent" />
               <div className="h-4 w-3/4 rounded skeleton-shimmer" />
-              <div className="h-3 w-full rounded skeleton-shimmer opacity-70" />
+              <div className="h-3 w-full rounded skeleton-shimmer opacity-80" />
             </div>
           ))}
         </div>
 
         {/* Featured Showcase Skeleton */}
         <div className="grid lg:grid-cols-2 gap-8 items-center">
-          <div className="h-72 rounded-3xl border border-white/10 skeleton-shimmer" />
+          <div className="h-72 rounded-3xl border border-white/15 bg-[#0A0F2C]/70 skeleton-shimmer" />
           <div className="space-y-4">
-            <div className="h-6 w-40 rounded-lg skeleton-shimmer" />
+            <div className="h-6 w-40 rounded-lg skeleton-shimmer-accent" />
             <div className="h-4 w-full rounded skeleton-shimmer" />
             <div className="h-4 w-5/6 rounded skeleton-shimmer" />
             <div className="grid grid-cols-2 gap-3 pt-2">
               {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="h-16 rounded-xl border border-white/10 skeleton-shimmer" />
+                <div
+                  key={idx}
+                  className="h-16 rounded-xl border border-[#4A6CF7]/20 bg-[#0A0F2C]/70 skeleton-shimmer"
+                />
               ))}
             </div>
           </div>
