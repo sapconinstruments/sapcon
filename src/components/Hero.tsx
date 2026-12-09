@@ -86,7 +86,7 @@ export default function Hero() {
           className={`absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-[#050B1F]/45 transition-opacity duration-[1500ms] ease-in-out ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
 
-        <div className="relative z-10 max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-14 sm:pb-16 w-full">
+        <div className="relative z-10 max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-14 sm:pb-16 w-full">
           {/* Main hero panel */}
           <div className="relative w-full p-4 sm:p-6 md:p-12 lg:p-16 overflow-hidden">
 

@@ -10,7 +10,6 @@ import Gallery from './components/Gallery';
 import Clients from './components/Clients';
 import LeadForm from './components/LeadForm';
 import CompanyChatbot from './components/CompanyChatbot';
-import Navbar from './components/Navbar';
 import ProductsCatalogPage from './components/ProductsCatalogPage';
 import ProductDetailPage from './components/ProductDetailPage';
 import { parseAppRoute, type AppRoute } from './lib/navigation';
@@ -89,7 +88,6 @@ export default function App() {
     <>
       <CursorGlow />
       <ScrollProgress />
-      {route.page === 'home' && <Navbar />}
       {route.page === 'products' ? (
         <ProductsCatalogPage
           initialApplication={route.application}
