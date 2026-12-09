@@ -42,6 +42,11 @@ export type ChatHistoryMessage = {
   createdAt: string;
 };
 
+export type ProductSpec = {
+  label: string;
+  value: string;
+};
+
 export type CatalogProductDto = {
   name: string;
   href: string;
@@ -54,6 +59,7 @@ export type CatalogProductDto = {
   videoUrl?: string;
   datasheetUrl?: string;
   instructionManualUrl?: string;
+  specs?: ProductSpec[];
 };
 
 export type HighlightedProductDto = {
@@ -64,10 +70,11 @@ export type HighlightedProductDto = {
   highlight: string;
   desc: string;
   features: string[];
-  specs: { label: string; value: string }[];
+  specs: ProductSpec[];
   apps: string[];
   principle: string;
   certs: string[];
+  category?: string;
   application: string;
   segment: string;
   sensingType: string;
@@ -580,13 +587,29 @@ async function clearChatSessionInner(
 }
 
 type ProductMetaOverride = {
+  category?: string;
   application?: string;
   segment?: string;
   sensingType?: string;
   videoUrl?: string;
   datasheetUrl?: string;
   instructionManualUrl?: string;
+  specs?: ProductSpec[];
 };
+
+function normalizeSpecs(raw: unknown): ProductSpec[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProductSpec[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const label = String((item as { label?: unknown }).label ?? '').trim();
+    const value = String((item as { value?: unknown }).value ?? '').trim();
+    if (label || value) {
+      out.push({ label, value });
+    }
+  }
+  return out;
+}
 
 type ProductMetaMap = Record<string, ProductMetaOverride>;
 
@@ -617,6 +640,8 @@ function mapCatalogRow(r: Record<string, unknown>, meta?: ProductMetaOverride): 
     segment: r.segment || meta?.segment,
     sensingType: r.sensing_type || meta?.sensingType,
   });
+  const dbSpecs = normalizeSpecs(r.specs);
+  const specs = dbSpecs.length > 0 ? dbSpecs : normalizeSpecs(meta?.specs);
   return {
     itemCode,
     name,
@@ -629,6 +654,7 @@ function mapCatalogRow(r: Record<string, unknown>, meta?: ProductMetaOverride): 
     ...(rawVideo ? { videoUrl: resolveMediaUrl(rawVideo) } : {}),
     ...(rawDatasheet ? { datasheetUrl: resolveMediaUrl(rawDatasheet) } : {}),
     ...(rawManual ? { instructionManualUrl: resolveMediaUrl(rawManual) } : {}),
+    ...(specs.length > 0 ? { specs } : {}),
   };
 }
 
@@ -640,6 +666,7 @@ function mapHighlightedRow(r: Record<string, unknown>, meta?: ProductMetaOverrid
   const rawManual = r.instruction_manual_url
     ? String(r.instruction_manual_url).trim()
     : meta?.instructionManualUrl || '';
+  const category = (r.category ? String(r.category).trim() : '') || meta?.category || '';
   const { application, segment, sensingType } = inferProductClassification({
     code: id,
     name,
@@ -657,10 +684,11 @@ function mapHighlightedRow(r: Record<string, unknown>, meta?: ProductMetaOverrid
     highlight: String(r.highlight),
     desc: String(r.description),
     features: (r.features as string[]) ?? [],
-    specs: (r.specs as { label: string; value: string }[]) ?? [],
+    specs: normalizeSpecs(r.specs),
     apps: (r.apps as string[]) ?? [],
     principle: String(r.principle),
     certs: (r.certs as string[]) ?? [],
+    ...(category ? { category } : {}),
     application,
     segment,
     sensingType,
@@ -692,7 +720,15 @@ export async function fetchProducts(query?: string): Promise<ProductsApiResponse
   if (query?.trim()) {
     const q = query.trim().toLowerCase();
     catalog = catalog.filter((p) =>
-      [p.name, p.itemCode, p.productType, p.application, p.segment, p.sensingType]
+      [
+        p.name,
+        p.itemCode,
+        p.productType,
+        p.application,
+        p.segment,
+        p.sensingType,
+        ...(p.specs ?? []).flatMap((s) => [s.label, s.value]),
+      ]
         .join(' ')
         .toLowerCase()
         .includes(q),

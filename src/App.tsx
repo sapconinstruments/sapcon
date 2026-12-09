@@ -95,6 +95,7 @@ export default function App() {
           initialApplication={route.application}
           initialSegment={route.segment}
           initialSensing={route.sensing}
+          initialCategory={route.category}
         />
       ) : route.page === 'product' ? (
         <ProductDetailPage code={route.code} />

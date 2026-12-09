@@ -1,6 +1,6 @@
 export type AppRoute =
   | { page: 'home' }
-  | { page: 'products'; application?: string; segment?: string; sensing?: string }
+  | { page: 'products'; application?: string; segment?: string; sensing?: string; category?: string }
   | { page: 'product'; code: string };
 
 export const PREFILL_STORAGE_KEY = 'sapcon_prefill_enquiry';
@@ -14,6 +14,7 @@ export function parseAppRoute(): AppRoute {
       application: params.get('application')?.trim() || undefined,
       segment: params.get('segment')?.trim() || undefined,
       sensing: params.get('sensing')?.trim() || undefined,
+      category: params.get('category')?.trim() || undefined,
     };
   }
   const match = path.match(/^\/product\/([^/]+)$/i);

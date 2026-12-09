@@ -219,9 +219,11 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
     const itemId = resolved.kind === 'catalog' ? resolved.product.itemCode : resolved.product.id;
     const lines = [
       `${p.name} (${itemId})`,
+      ...(productCategory ? [`Category: ${productCategory}`] : []),
       `Product Type: ${p.segment}`,
       `Sensing Principle: ${p.sensingType}`,
       `Application Media: ${p.application}`,
+      ...productSpecs.map((s) => `${s.label}: ${s.value}`),
       `Link: ${buildProductShareUrl(itemId)}`,
     ];
     if (p.datasheetUrl) lines.push(`Datasheet: ${p.datasheetUrl}`);
@@ -240,6 +242,14 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
       ? resolved.product.itemCode
       : resolved.product.id
     : '';
+
+  const productCategory = resolved
+    ? resolved.kind === 'catalog'
+      ? resolved.product.productType.trim()
+      : (resolved.product.category ?? '').trim()
+    : '';
+
+  const productSpecs = resolved ? resolved.product.specs ?? [] : [];
 
   return (
     <div className="min-h-screen ambient-bg-dark text-white">
@@ -520,7 +530,27 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                 </div>
 
                 {/* Compact Clickable Classification Chips */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {productCategory && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateTo(`/products?category=${encodeURIComponent(productCategory)}`)
+                      }
+                      className="text-left rounded-xl border border-white/15 bg-[#0A0F2C] hover:border-[#06B6D4] px-3.5 py-2.5 transition-colors flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[10px] uppercase tracking-wider text-gray-400">
+                          Category
+                        </div>
+                        <div className="text-xs font-semibold text-white truncate">
+                          {productCategory}
+                        </div>
+                      </div>
+                      <ArrowRight size={13} className="text-[#06B6D4] flex-shrink-0" />
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() =>
@@ -528,7 +558,9 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                         `/products?segment=${encodeURIComponent(resolved.product.segment)}`,
                       )
                     }
-                    className="text-left rounded-xl border border-white/10 bg-[#0A0F2C] hover:border-[#4A6CF7] px-3.5 py-2.5 transition-colors flex items-center justify-between gap-2 sm:col-span-3 lg:col-span-2"
+                    className={`text-left rounded-xl border border-white/10 bg-[#0A0F2C] hover:border-[#4A6CF7] px-3.5 py-2.5 transition-colors flex items-center justify-between gap-2 ${
+                      productCategory ? '' : 'sm:col-span-2'
+                    }`}
                   >
                     <div className="min-w-0">
                       <div className="text-[10px] uppercase tracking-wider text-gray-400">
@@ -581,6 +613,30 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                     <ArrowRight size={13} className="text-[#06B6D4] flex-shrink-0" />
                   </button>
                 </div>
+
+                {/* Key Technical Specifications Quick Preview (when custom specs exist) */}
+                {productSpecs.length > 0 && (
+                  <div className="rounded-xl border border-[#4A6CF7]/25 bg-[#0A0F2C]/90 p-4 space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#A5BCFF]">
+                      Key Technical Specifications
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {productSpecs.slice(0, 4).map((spec) => (
+                        <div
+                          key={`${spec.label}-${spec.value}`}
+                          className="rounded-lg bg-white/[0.03] border border-white/10 px-3 py-2"
+                        >
+                          <div className="text-[10px] uppercase tracking-wider text-gray-400 truncate">
+                            {spec.label}
+                          </div>
+                          <div className="text-xs font-semibold text-white truncate">
+                            {spec.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Meaningful Engineering Overview */}
                 <div className="rounded-xl border border-white/10 bg-[#0A0F2C]/85 p-4 sm:p-5 space-y-3">
@@ -787,7 +843,17 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                       {activeCode}
                     </div>
                   </div>
-                  <div className="grid grid-cols-12 px-5 sm:px-6 py-3">
+                  {productCategory && (
+                    <div className="grid grid-cols-12 px-5 sm:px-6 py-3">
+                      <div className="col-span-5 text-xs uppercase tracking-wider text-gray-400">
+                        Category
+                      </div>
+                      <div className="col-span-7 text-gray-100 font-medium">
+                        {productCategory}
+                      </div>
+                    </div>
+                  )}
+                  <div className={`grid grid-cols-12 px-5 sm:px-6 py-3 ${productCategory ? 'bg-white/[0.02]' : ''}`}>
                     <div className="col-span-5 text-xs uppercase tracking-wider text-gray-400">
                       Product Type
                     </div>
@@ -795,7 +861,7 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                       {resolved.product.segment}
                     </div>
                   </div>
-                  <div className="grid grid-cols-12 px-5 sm:px-6 py-3 bg-white/[0.02]">
+                  <div className={`grid grid-cols-12 px-5 sm:px-6 py-3 ${productCategory ? '' : 'bg-white/[0.02]'}`}>
                     <div className="col-span-5 text-xs uppercase tracking-wider text-gray-400">
                       Sensing Principle
                     </div>
@@ -803,7 +869,7 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                       {resolved.product.sensingType}
                     </div>
                   </div>
-                  <div className="grid grid-cols-12 px-5 sm:px-6 py-3">
+                  <div className={`grid grid-cols-12 px-5 sm:px-6 py-3 ${productCategory ? 'bg-white/[0.02]' : ''}`}>
                     <div className="col-span-5 text-xs uppercase tracking-wider text-gray-400">
                       Application Media
                     </div>
@@ -811,7 +877,7 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                       {resolved.product.application}
                     </div>
                   </div>
-                  <div className="grid grid-cols-12 px-5 sm:px-6 py-3 bg-white/[0.02]">
+                  <div className={`grid grid-cols-12 px-5 sm:px-6 py-3 ${productCategory ? '' : 'bg-white/[0.02]'}`}>
                     <div className="col-span-5 text-xs uppercase tracking-wider text-gray-400">
                       Quality Compliance
                     </div>
@@ -822,14 +888,14 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
                     </div>
                   </div>
 
-                  {resolved.kind === 'highlighted' && resolved.product.specs.length > 0 && (
+                  {productSpecs.length > 0 && (
                     <>
                       <div className="px-5 sm:px-6 py-2.5 bg-white/[0.04] text-[11px] font-bold uppercase tracking-wider text-[#A5BCFF]">
-                        Detailed Engineering Parameters
+                        Detailed Technical Specifications
                       </div>
-                      {resolved.product.specs.map((spec, idx) => (
+                      {productSpecs.map((spec, idx) => (
                         <div
-                          key={spec.label}
+                          key={`${spec.label}-${idx}`}
                           className={`grid grid-cols-12 px-5 sm:px-6 py-3 ${
                             idx % 2 === 0 ? 'bg-white/[0.02]' : ''
                           }`}

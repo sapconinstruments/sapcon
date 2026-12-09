@@ -21,6 +21,7 @@ import {
   subscribeToProducts,
   type CatalogProductDto,
   type HighlightedProductDto,
+  type ProductSpec,
 } from '../lib/api';
 import { PRODUCT_TYPES, SENSING_TYPES } from '../lib/classification';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -38,9 +39,11 @@ type UnifiedProductCard = {
   code: string;
   name: string;
   image: string;
+  category: string;
   productType: string;
   sensingType: string;
   application: string;
+  specs: ProductSpec[];
   videoUrl?: string;
   datasheetUrl?: string;
   instructionManualUrl?: string;
@@ -53,6 +56,7 @@ type ProductsCatalogPageProps = {
   initialApplication?: string;
   initialSegment?: string;
   initialSensing?: string;
+  initialCategory?: string;
 };
 
 const MEDIA_OPTIONS = ['Liquid', 'Solid'] as const;
@@ -77,6 +81,7 @@ export default function ProductsCatalogPage({
   initialApplication,
   initialSegment,
   initialSensing,
+  initialCategory,
 }: ProductsCatalogPageProps) {
   const [catalogList, setCatalogList] = useState<CatalogProductDto[]>([]);
   const [highlightedList, setHighlightedList] = useState<HighlightedProductDto[]>([]);
@@ -86,6 +91,9 @@ export default function ProductsCatalogPage({
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [groupBy, setGroupBy] = useState<GroupMode>(
     initialSegment ? 'productType' : initialSensing ? 'sensing' : initialApplication ? 'media' : 'all',
+  );
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(
+    initialCategory ? [initialCategory] : [],
   );
   const [selectedProductTypes, setSelectedProductTypes] = useState<string[]>(
     initialSegment ? [initialSegment] : [],
@@ -109,6 +117,7 @@ export default function ProductsCatalogPage({
   const loadSeqRef = useRef(0);
 
   useEffect(() => {
+    setSelectedCategories(initialCategory ? [initialCategory] : []);
     setSelectedProductTypes(initialSegment ? [initialSegment] : []);
     setSelectedSensingTypes(initialSensing ? [initialSensing] : []);
     if (initialApplication) {
@@ -124,7 +133,7 @@ export default function ProductsCatalogPage({
     else if (initialSensing) setGroupBy('sensing');
     else if (initialApplication) setGroupBy('media');
     else setGroupBy('all');
-  }, [initialApplication, initialSegment, initialSensing]);
+  }, [initialApplication, initialCategory, initialSegment, initialSensing]);
 
   const loadProducts = useCallback((query: string, silent = false) => {
     const seq = ++loadSeqRef.current;
@@ -190,7 +199,15 @@ export default function ProductsCatalogPage({
       .filter(
         (p) =>
           !q ||
-          [p.name, p.itemCode, p.productType, p.application, p.segment, p.sensingType]
+          [
+            p.name,
+            p.itemCode,
+            p.productType,
+            p.application,
+            p.segment,
+            p.sensingType,
+            ...(p.specs ?? []).flatMap((s) => [s.label, s.value]),
+          ]
             .join(' ')
             .toLowerCase()
             .includes(q),
@@ -200,9 +217,11 @@ export default function ProductsCatalogPage({
         code: p.itemCode,
         name: p.name,
         image: p.image,
+        category: p.productType.trim() || p.segment,
         productType: p.segment,
         sensingType: p.sensingType,
         application: p.application,
+        specs: p.specs ?? [],
         videoUrl: p.videoUrl,
         datasheetUrl: p.datasheetUrl,
         instructionManualUrl: p.instructionManualUrl,
@@ -215,22 +234,31 @@ export default function ProductsCatalogPage({
       .filter(
         (p) =>
           !q ||
-          p.name.toLowerCase().includes(q) ||
-          p.tagline.toLowerCase().includes(q) ||
-          p.highlight.toLowerCase().includes(q) ||
-          p.segment.toLowerCase().includes(q) ||
-          p.sensingType.toLowerCase().includes(q) ||
-          p.application.toLowerCase().includes(q) ||
-          p.id.toLowerCase().includes(q),
+          [
+            p.name,
+            p.id,
+            p.category ?? '',
+            p.tagline,
+            p.highlight,
+            p.segment,
+            p.sensingType,
+            p.application,
+            ...p.specs.flatMap((s) => [s.label, s.value]),
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(q),
       )
       .map((p) => ({
         key: `hl-${p.id}`,
         code: p.id,
         name: p.name,
         image: p.image,
+        category: (p.category ?? '').trim() || p.segment,
         productType: p.segment,
         sensingType: p.sensingType,
         application: p.application,
+        specs: p.specs ?? [],
         videoUrl: p.videoUrl,
         datasheetUrl: p.datasheetUrl,
         instructionManualUrl: p.instructionManualUrl,
@@ -240,6 +268,16 @@ export default function ProductsCatalogPage({
 
     return [...hlCards, ...catCards];
   }, [catalogList, highlightedList, search]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of allUnified) {
+      const cat = item.category.trim();
+      if (!cat) continue;
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [allUnified]);
 
   const productTypeCounts = useMemo(() => {
     const ordered: string[] = [...PRODUCT_TYPES];
@@ -287,6 +325,9 @@ export default function ProductsCatalogPage({
 
   const filteredProducts = useMemo(() => {
     return allUnified.filter((item) => {
+      if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) {
+        return false;
+      }
       if (selectedProductTypes.length > 0 && !selectedProductTypes.includes(item.productType)) {
         return false;
       }
@@ -308,9 +349,10 @@ export default function ProductsCatalogPage({
       }
       return true;
     });
-  }, [allUnified, selectedProductTypes, selectedSensingTypes, selectedMedia, selectedResources]);
+  }, [allUnified, selectedCategories, selectedProductTypes, selectedSensingTypes, selectedMedia, selectedResources]);
 
   const activeFilterCount =
+    selectedCategories.length +
     selectedProductTypes.length +
     selectedSensingTypes.length +
     selectedMedia.length +
@@ -349,6 +391,7 @@ export default function ProductsCatalogPage({
   }, [filteredProducts, groupBy, hasAnyFilter]);
 
   const clearAllFilters = () => {
+    setSelectedCategories([]);
     setSelectedProductTypes([]);
     setSelectedSensingTypes([]);
     setSelectedMedia([]);
@@ -395,6 +438,17 @@ export default function ProductsCatalogPage({
       {/* Selected filter tags inside sidebar like Flipkart */}
       {activeFilterCount > 0 && (
         <div className="flex flex-wrap gap-1.5 pb-1">
+          {selectedCategories.map((label) => (
+            <button
+              key={`chip-cat-${label}`}
+              type="button"
+              onClick={() => toggleSelection(label, setSelectedCategories)}
+              className="inline-flex items-center gap-1 rounded bg-white/10 border border-white/20 px-2 py-0.5 text-[11px] text-white hover:bg-white/20"
+            >
+              <span>{label}</span>
+              <X size={11} />
+            </button>
+          ))}
           {selectedProductTypes.map((label) => (
             <button
               key={`chip-pt-${label}`}
@@ -442,8 +496,41 @@ export default function ProductsCatalogPage({
         </div>
       )}
 
+      {/* CATEGORY */}
+      {categoryCounts.length > 0 && (
+        <div className="space-y-2.5">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
+            Category
+          </div>
+          <div className="space-y-2">
+            {categoryCounts.map(([label, count]) => {
+              const checked = selectedCategories.includes(label);
+              return (
+                <label
+                  key={label}
+                  className="flex items-center justify-between gap-2.5 text-[13px] text-gray-300 hover:text-white cursor-pointer select-none"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleSelection(label, setSelectedCategories)}
+                      className="h-4 w-4 rounded border-white/25 bg-[#050B1F] text-[#4A6CF7] focus:ring-[#06B6D4] cursor-pointer"
+                    />
+                    <span className={`truncate ${checked ? 'text-white font-medium' : ''}`}>
+                      {label}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-gray-500">{count}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* PRODUCT TYPE */}
-      <div className="space-y-2.5">
+      <div className="border-t border-white/10 pt-4 space-y-2.5">
         <div className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
           Product Type
         </div>
@@ -829,9 +916,16 @@ export default function ProductsCatalogPage({
                             {/* Product Info Body */}
                             <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                               <div className="space-y-2.5">
-                                <span className="inline-block font-mono text-[11px] font-semibold text-[#06B6D4]">
-                                  {product.code}
-                                </span>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="inline-block font-mono text-[11px] font-semibold text-[#06B6D4]">
+                                    {product.code}
+                                  </span>
+                                  {product.category && (
+                                    <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-medium text-gray-200 truncate max-w-[150px]">
+                                      {product.category}
+                                    </span>
+                                  )}
+                                </div>
 
                                 <a
                                   href={`/product/${encodeURIComponent(product.code)}`}
@@ -862,6 +956,22 @@ export default function ProductsCatalogPage({
                                     </span>
                                   )}
                                 </div>
+
+                                {product.specs.length > 0 && (
+                                  <div className="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-2 space-y-1">
+                                    {product.specs.slice(0, 2).map((spec) => (
+                                      <div
+                                        key={`${spec.label}-${spec.value}`}
+                                        className="flex items-center justify-between gap-2 text-[11px]"
+                                      >
+                                        <span className="text-gray-400 truncate">{spec.label}</span>
+                                        <span className="text-gray-100 font-medium truncate">
+                                          {spec.value}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
 
                               {/* Action Strip */}
@@ -955,15 +1065,19 @@ export default function ProductsCatalogPage({
 
                                 <ul className="space-y-1 text-xs text-gray-300 list-disc list-inside">
                                   <li>
-                                    Sensing Principle: <span className="text-white font-medium">{product.sensingType}</span>
+                                    Category: <span className="text-white font-medium">{product.category}</span>
                                   </li>
                                   <li>
-                                    Category: <span className="text-white font-medium">{product.productType}</span>
+                                    Sensing Principle: <span className="text-white font-medium">{product.sensingType}</span>
                                   </li>
                                   <li>
                                     Application Media: <span className="text-white font-medium">{product.application}</span>
                                   </li>
-                                  <li>{product.subtitle}</li>
+                                  {product.specs.slice(0, 2).map((spec) => (
+                                    <li key={`${spec.label}-${spec.value}`}>
+                                      {spec.label}: <span className="text-white font-medium">{spec.value}</span>
+                                    </li>
+                                  ))}
                                 </ul>
                               </div>
 

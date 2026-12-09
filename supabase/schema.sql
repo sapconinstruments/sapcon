@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   video_url TEXT,
   datasheet_url TEXT,
   instruction_manual_url TEXT,
+  specs JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -23,6 +24,7 @@ ALTER TABLE public.products ADD COLUMN IF NOT EXISTS sensing_type TEXT;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS video_url TEXT;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS datasheet_url TEXT;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS instruction_manual_url TEXT;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS specs JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 -- 2. Highlighted Products (detailed technical specs modal)
 CREATE TABLE IF NOT EXISTS public.highlighted_products (
@@ -37,6 +39,7 @@ CREATE TABLE IF NOT EXISTS public.highlighted_products (
   apps JSONB NOT NULL DEFAULT '[]'::jsonb,
   principle TEXT NOT NULL,
   certs JSONB NOT NULL DEFAULT '[]'::jsonb,
+  category TEXT,
   application TEXT,
   segment TEXT,
   sensing_type TEXT,
@@ -45,6 +48,7 @@ CREATE TABLE IF NOT EXISTS public.highlighted_products (
   instruction_manual_url TEXT
 );
 
+ALTER TABLE public.highlighted_products ADD COLUMN IF NOT EXISTS category TEXT;
 ALTER TABLE public.highlighted_products ADD COLUMN IF NOT EXISTS application TEXT;
 ALTER TABLE public.highlighted_products ADD COLUMN IF NOT EXISTS segment TEXT;
 ALTER TABLE public.highlighted_products ADD COLUMN IF NOT EXISTS sensing_type TEXT;
