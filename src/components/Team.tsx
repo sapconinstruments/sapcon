@@ -76,6 +76,7 @@ export default function Team() {
               >
                 {member.image ? (
                   <ShimmerImage
+                    loading="lazy"
                     src={member.image}
                     alt={member.name}
                     wrapperClassName="w-full h-full"

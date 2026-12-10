@@ -88,6 +88,7 @@ export default function FeaturedProduct() {
                 <div className="rounded-2xl border border-white/10 bg-[#08102A]/70 overflow-hidden flex items-center justify-center min-h-[360px] lg:min-h-[480px]">
                   {featuredInfo?.image ? (
                     <ShimmerImage
+                      loading="lazy"
                       src={featuredInfo.image}
                       alt={featuredInfo.name}
                       wrapperClassName="w-full h-full min-h-[360px] lg:min-h-[480px]"
