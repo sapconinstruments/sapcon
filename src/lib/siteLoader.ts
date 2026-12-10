@@ -15,6 +15,7 @@ export function preloadImage(rawSrc?: string | null): Promise<void> {
     const finish = () => resolve();
     img.onload = finish;
     img.onerror = finish;
+    img.decoding = 'async';
     img.src = src;
     if (img.complete) resolve();
   });
@@ -55,7 +56,6 @@ const REQUIRED_SECTIONS: HomeSectionId[] = [
 ];
 
 const completedSections = new Set<HomeSectionId>();
-const pendingImageLoads: Array<Promise<void>> = [];
 const listeners = new Set<() => void>();
 let homeDoneDispatched = false;
 
@@ -64,39 +64,19 @@ function checkAllHomeReady() {
   if (!REQUIRED_SECTIONS.every((id) => completedSections.has(id))) return;
 
   homeDoneDispatched = true;
-  const failsafe = new Promise<void>((resolve) => {
-    window.setTimeout(resolve, 4500);
-  });
-
-  const domImagesPromise = Promise.all(
-    Array.from(document.querySelectorAll('img')).map((img) => {
-      if (img.loading === 'lazy' || img.complete) return Promise.resolve();
-      return new Promise<void>((resolve) => {
-        const done = () => resolve();
-        img.addEventListener('load', done, { once: true });
-        img.addEventListener('error', done, { once: true });
-      });
-    }),
-  ).then(() => undefined);
-
-  void Promise.race([
-    Promise.all([...pendingImageLoads, domImagesPromise]).then(() => undefined),
-    failsafe,
-  ]).then(() => {
+  // Reveal the page as soon as required data/sections are ready.
+  // Images continue loading progressively with per-image shimmer placeholders.
+  window.requestAnimationFrame(() => {
     for (const cb of listeners) cb();
   });
 }
 
 export function markHomeSectionReady(
-  section: HomeSectionId,
-  imageUrls: Array<string | undefined | null> = [],
+  _section: HomeSectionId,
+  _imageUrls: Array<string | undefined | null> = [],
 ) {
-  if (!completedSections.has(section)) {
-    completedSections.add(section);
-    const urls = imageUrls.filter((u): u is string => Boolean(u && u.trim()));
-    if (urls.length > 0) {
-      pendingImageLoads.push(preloadImages(urls, 4500));
-    }
+  if (!completedSections.has(_section)) {
+    completedSections.add(_section);
   }
   checkAllHomeReady();
 }

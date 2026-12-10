@@ -31,7 +31,6 @@ import {
   type HighlightedProductDto,
 } from '../lib/api';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { preloadImages } from '../lib/siteLoader';
 import {
   buildProductShareUrl,
   navigateTo,
@@ -141,13 +140,6 @@ export default function ProductDetailPage({ code }: ProductDetailPageProps) {
         .filter((p) => p.itemCode.toUpperCase() !== clean.toUpperCase())
         .sort((a, b) => scoreMatch(b) - scoreMatch(a))
         .slice(0, 4);
-      if (!silent) {
-        await preloadImages([
-          found?.product.image,
-          ...related.map((r) => r.image),
-        ], 3000);
-        if (seq !== loadSeqRef.current) return;
-      }
       if (found) {
         setResolved(found);
         setNotFound(false);

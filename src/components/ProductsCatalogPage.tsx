@@ -24,7 +24,6 @@ import {
   type ProductSpec,
 } from '../lib/api';
 import { PRODUCT_TYPES, SENSING_TYPES } from '../lib/classification';
-import { preloadImages } from '../lib/siteLoader';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   buildProductShareUrl,
@@ -153,19 +152,9 @@ export default function ProductsCatalogPage({
       setErrorMsg(null);
     }
     fetchProducts(query)
-      .then(async (data) => {
+      .then((data) => {
         if (seq !== loadSeqRef.current) return;
         const uniqueCatalog = deduplicateByCode(data.catalog);
-        if (!silent) {
-          await preloadImages(
-            [
-              ...data.highlighted.map((h) => h.image),
-              ...uniqueCatalog.slice(0, 9).map((c) => c.image),
-            ],
-            3500,
-          );
-          if (seq !== loadSeqRef.current) return;
-        }
         setCatalogList(uniqueCatalog);
         setHighlightedList(data.highlighted);
         setErrorMsg(null);
@@ -884,6 +873,7 @@ export default function ProductsCatalogPage({
                               >
                                 {product.image && product.image !== '/sapcon-fallback.png' ? (
                                   <ShimmerImage
+                                    loading="lazy"
                                     src={product.image}
                                     alt={product.name}
                                     className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
@@ -1030,6 +1020,7 @@ export default function ProductsCatalogPage({
                             >
                               {product.image && product.image !== '/sapcon-fallback.png' ? (
                                 <ShimmerImage
+                                  loading="lazy"
                                   src={product.image}
                                   alt={product.name}
                                   className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"

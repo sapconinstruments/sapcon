@@ -13,6 +13,8 @@ export function ShimmerImage({
   skeletonClassName = 'skeleton-shimmer',
   onLoad,
   onError,
+  loading,
+  decoding = 'async',
   ...rest
 }: ShimmerImageProps) {
   const [loaded, setLoaded] = useState(false);
@@ -32,6 +34,8 @@ export function ShimmerImage({
       <img
         src={src}
         alt={alt}
+        loading={loading}
+        decoding={decoding}
         className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         onLoad={(e) => {
           setLoaded(true);
