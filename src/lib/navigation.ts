@@ -103,11 +103,16 @@ const DEFAULT_PUBLIC_SITE_URL = 'https://sapconinstruments.vercel.app';
 
 export function buildProductShareUrl(code: string): string {
   const configuredBase = (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined)?.trim().replace(/\/+$/, '');
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const isLocalhost = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname ?? '');
+  const isNetlifyHost = /\.netlify\.app$/i.test(window.location.hostname ?? '');
+
+  // Prefer explicit public site URL. Fall back to current origin for real custom domains,
+  // but never copy localhost/netlify preview URLs when the canonical site is on Vercel.
   const base =
     configuredBase ||
-    (typeof window !== 'undefined' && !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
-      ? window.location.origin
-      : DEFAULT_PUBLIC_SITE_URL);
+    (!isLocalhost && !isNetlifyHost && origin ? origin : DEFAULT_PUBLIC_SITE_URL);
+
   return `${base}/product/${encodeURIComponent(code)}`;
 }
 
